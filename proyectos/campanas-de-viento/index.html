@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campanas de Viento (Fūrin) — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c1226'/%3E%3Cpath d='M22 30 a10 10 0 0 1 20 0 v6 h-20 z' fill='%237ce8d6' fill-opacity='0.85'/%3E%3Cline x1='32' y1='10' x2='32' y2='20' stroke='%23ffd485' stroke-width='2'/%3E%3Crect x='29' y='40' width='6' height='15' rx='1' fill='%23ffd485'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --panel: rgba(12, 17, 34, 0.74);
+      --border: rgba(205, 222, 255, 0.16);
+      --border-hi: rgba(124, 232, 214, 0.48);
+      --text: #f0f4ff;
+      --muted: rgba(214, 224, 255, 0.68);
+      --accent: #7ce8d6;
+      --gold: #ffd485;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b18;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas#scene {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: grab;
+    }
+
+    canvas#scene:active {
+      cursor: grabbing;
+    }
+
+    .back-home {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: border-color 0.2s, transform 0.2s, opacity 0.25s;
+    }
+
+    .back-home:hover {
+      border-color: var(--border-hi);
+      transform: translateY(-1px);
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: opacity 0.25s;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 8px 0 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.18s, background 0.18s, border-color 0.18s;
+    }
+
+    .btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn.active {
+      color: var(--accent);
+      background: rgba(124, 232, 214, 0.14);
+      border-color: rgba(124, 232, 214, 0.34);
+    }
+
+    .btn.gold {
+      color: var(--gold);
+      background: rgba(255, 212, 133, 0.12);
+      border-color: rgba(255, 212, 133, 0.3);
+    }
+
+    .haiku-box {
+      position: fixed;
+      bottom: 58px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 10px 20px;
+      border-radius: 14px;
+      background: rgba(10, 14, 28, 0.65);
+      border: 1px solid rgba(205, 222, 255, 0.14);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      text-align: center;
+      font-size: 13px;
+      color: rgba(240, 244, 255, 0.88);
+      font-style: italic;
+      letter-spacing: 0.01em;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.45s;
+      max-width: 90vw;
+    }
+
+    .haiku-box.show {
+      opacity: 1;
+    }
+
+    .hint-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .hint-bar kbd {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 11px;
+      color: var(--text);
+    }
+
+    body.zen .back-home,
+    body.zen .top-bar,
+    body.zen .hint-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .zen-exit {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      transition: opacity 0.25s, color 0.2s;
+    }
+
+    body.zen .zen-exit {
+      opacity: 0.45;
+      pointer-events: auto;
+    }
+
+    body.zen .zen-exit:hover {
+      opacity: 1;
+      color: var(--text);
+    }
+
+    @media (max-width: 760px) {
+      .top-bar {
+        top: auto;
+        bottom: 14px;
+        max-width: calc(100vw - 24px);
+        overflow-x: auto;
+      }
+      .hint-bar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <a class="back-home" href="../../index.html" title="Volver al Salón del Rincón">← Salón</a>
+
+  <div class="top-bar" role="toolbar" aria-label="Controles de Campanas de Viento">
+    <div class="brand">🎐 Campanas de Viento</div>
+    <div class="divider"></div>
+    <button class="btn active" id="btnMaterial" type="button" title="Cambiar material de las campanas">Material: Cristal</button>
+    <button class="btn" id="btnTheme" type="button" title="Cambiar atmósfera">Cielo: Noche</button>
+    <button class="btn gold" id="btnGust" type="button" title="Enviar una brisa suave (Espacio)">༄ Brisa</button>
+    <button class="btn active" id="btnSound" type="button" title="Activar o silenciar sonido">♪ Sonido</button>
+    <div class="divider"></div>
+    <button class="btn" id="btnZen" type="button" title="Modo Zen (Z)">◯ Zen</button>
+  </div>
+
+  <div class="haiku-box" id="haikuBox"></div>
+
+  <div class="hint-bar">
+    Arrastra para crear corrientes de viento · Haz clic en una campana para tocarla · <kbd>Espacio</kbd> brisa · <kbd>Z</kbd> Zen
+  </div>
+
+  <button class="zen-exit" id="btnExitZen" type="button">Salir de Modo Zen (Z)</button>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+      const haikuBox = document.getElementById('haikuBox');
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const THEMES = [
+        {
+          id: 'night',
+          name: 'Noche',
+          top: '#060a18',
+          mid: '#101a38',
+          bot: '#1a2748',
+          moon: '#fff4d2',
+          fireflies: true,
+        },
+        {
+          id: 'dusk',
+          name: 'Atardecer',
+          top: '#181430',
+          mid: '#4a2c54',
+          bot: '#c87368',
+          moon: '#ffe6b8',
+          fireflies: true,
+        },
+        {
+          id: 'mist',
+          name: 'Bruma azul',
+          top: '#091522',
+          mid: '#152e42',
+          bot: '#264b5c',
+          moon: '#d8f3ff',
+          fireflies: false,
+        },
+      ];
+
+      const MATERIALS = [
+        { id: 'glass', name: 'Cristal', scale: [587.33, 659.25, 783.99, 880.00, 1046.50] },
+        { id: 'bronze', name: 'Bronce', scale: [440.00, 493.88, 587.33, 659.25, 783.99] },
+        { id: 'bamboo', name: 'Bambú', scale: [293.66, 329.63, 392.00, 440.00, 523.25] },
+      ];
+
+      const HAIKUS = [
+        '«Brisa en el alero / una campana despierta / el silencio azul.»',
+        '«Sin prisa ninguna / el viento escribe su nombre / sobre el papel.»',
+        '«Cinco notas claras / flotan como luciérnagas / en la noche quieta.»',
+        '«Toca el cristal fino / y el aire guarda el eco / hasta la mañana.»',
+        '«Bajo el cielo abierto / hasta una pequeña pausa / sabe a verano.»',
+      ];
+
+      let themeIdx = 0;
+      let matIdx = 0;
+      let soundOn = true;
+
+      // --- Web Audio Procedural Chimes ---
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function playChime(bellIndex, strength = 0.7) {
+        if (!soundOn) return;
+        ensureAudio();
+        if (!audioCtx) return;
+
+        const mat = MATERIALS[matIdx];
+        const baseFreq = mat.scale[bellIndex % mat.scale.length];
+        const now = audioCtx.currentTime;
+        const vol = Math.min(0.16, Math.max(0.025, strength * 0.14));
+
+        if (mat.id === 'glass') {
+          // Crystalline Edo glass fūrin: pure sine + shimmering high partial
+          const partials = [
+            { mult: 1.0, amp: 1.0, decay: 2.3 },
+            { mult: 2.756, amp: 0.24, decay: 1.2 },
+            { mult: 5.4, amp: 0.08, decay: 0.55 },
+          ];
+          partials.forEach((p) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(baseFreq * p.mult, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.exponentialRampToValueAtTime(vol * p.amp, now + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + p.decay + 0.05);
+          });
+        } else if (mat.id === 'bronze') {
+          // Warm Nanbu bronze bell
+          const partials = [
+            { mult: 1.0, amp: 0.9, decay: 3.1 },
+            { mult: 2.01, amp: 0.35, decay: 2.1 },
+            { mult: 3.04, amp: 0.14, decay: 1.1 },
+          ];
+          partials.forEach((p) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = p.mult === 1 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(baseFreq * p.mult, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.exponentialRampToValueAtTime(vol * p.amp, now + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + p.decay + 0.05);
+          });
+        } else {
+          // Hollow bamboo chime
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(baseFreq * 1.03, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq, now + 0.06);
+          filter.type = 'bandpass';
+          filter.frequency.value = baseFreq * 1.4;
+          filter.Q.value = 3.5;
+
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(vol * 1.35, now + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+          osc.connect(filter);
+          filter.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.7);
+        }
+      }
+
+      // --- Bells & Physics ---
+      const BELL_COLORS = [
+        { dome: 'rgba(124, 232, 214, 0.38)', rim: '#7ce8d6', paper: '#fff6e4', accent: '#2a7b76' },
+        { dome: 'rgba(255, 212, 133, 0.36)', rim: '#ffd485', paper: '#fff0f2', accent: '#c06a78' },
+        { dome: 'rgba(164, 198, 255, 0.38)', rim: '#a4c6ff', paper: '#f3f7ff', accent: '#4868a8' },
+        { dome: 'rgba(255, 168, 196, 0.36)', rim: '#ffa8c4', paper: '#fff7ea', accent: '#b85c74' },
+        { dome: 'rgba(188, 166, 255, 0.38)', rim: '#bca6ff', paper: '#f5f2ff', accent: '#6854a8' },
+      ];
+
+      let bells = [];
+      let fireflies = [];
+      let windTrails = [];
+      let ripples = [];
+      let ambientWind = 0;
+      let ambientWindTarget = 0;
+      let nextGustAt = 2.5;
+      let haikuTimer = null;
+
+      function initBells() {
+        bells = [];
+        const count = 5;
+        for (let i = 0; i < count; i++) {
+          const frac = (i + 1) / (count + 1);
+          const cordLen = 78 + (i % 2 === 0 ? 18 : 42) + (i === 2 ? -14 : 0);
+          bells.push({
+            index: i,
+            frac,
+            cordLen,
+            angle: (Math.random() - 0.5) * 0.08,
+            vel: 0,
+            paperAngle: 0,
+            paperVel: 0,
+            cooldown: 0,
+            glow: 0,
+            style: BELL_COLORS[i],
+            haiku: HAIKUS[i],
+          });
+        }
+      }
+
+      function initFireflies() {
+        fireflies = [];
+        for (let i = 0; i < 34; i++) {
+          fireflies.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            vx: (Math.random() - 0.5) * 14,
+            vy: (Math.random() - 0.5) * 10,
+            phase: Math.random() * Math.PI * 2,
+            r: 1.4 + Math.random() * 1.8,
+          });
+        }
+      }
+
+      function showHaiku(text) {
+        haikuBox.textContent = text;
+        haikuBox.classList.add('show');
+        clearTimeout(haikuTimer);
+        haikuTimer = setTimeout(() => haikuBox.classList.remove('show'), 3600);
+      }
+
+      function triggerGust(strength = 1) {
+        ambientWindTarget = (Math.random() > 0.35 ? 1 : -1) * (0.45 + Math.random() * 0.45) * strength;
+        for (let i = 0; i < 5; i++) {
+          windTrails.push({
+            x: ambientWindTarget > 0 ? -60 - i * 80 : W + 60 + i * 80,
+            y: H * (0.2 + Math.random() * 0.55),
+            vx: ambientWindTarget * 560,
+            vy: (Math.random() - 0.5) * 24,
+            life: 0,
+            maxLife: 1.5 + Math.random() * 0.6,
+          });
+        }
+      }
+
+      // --- Pointer Wind Interaction ---
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      function bellAnchor(b) {
+        const span = Math.min(W * 0.76, 860);
+        const startX = (W - span) * 0.5;
+        const x = startX + (b.index / (bells.length - 1)) * span;
+        const y = 92;
+        return { x, y };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        ensureAudio();
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        // Check direct click on a bell
+        for (const b of bells) {
+          const anc = bellAnchor(b);
+          const bx = anc.x + Math.sin(b.angle) * b.cordLen;
+          const by = anc.y + Math.cos(b.angle) * b.cordLen + 18;
+          if (Math.hypot(e.clientX - bx, e.clientY - by) < 42) {
+            const dir = e.clientX >= bx ? -1 : 1;
+            b.vel += dir * 2.2;
+            b.paperVel += dir * 3.4;
+            b.glow = 1;
+            playChime(b.index, 0.85);
+            ripples.push({ x: bx, y: by, r: 16, alpha: 0.7, color: b.style.rim });
+            showHaiku(b.haiku);
+            break;
+          }
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        if (Math.abs(dx) + Math.abs(dy) > 2) {
+          windTrails.push({
+            x: e.clientX,
+            y: e.clientY,
+            vx: dx * 12,
+            vy: dy * 8,
+            life: 0,
+            maxLife: 0.65,
+          });
+
+          // Apply wind impulse to nearby bells
+          for (const b of bells) {
+            const anc = bellAnchor(b);
+            const bx = anc.x + Math.sin(b.angle) * b.cordLen;
+            const by = anc.y + Math.cos(b.angle) * b.cordLen + 36;
+            const dist = Math.hypot(e.clientX - bx, e.clientY - by);
+            if (dist < 170) {
+              const falloff = 1 - dist / 170;
+              b.vel += (dx * 0.018) * falloff;
+              b.paperVel += (dx * 0.032) * falloff;
+            }
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        dragging = false;
+      });
+
+      // --- Render ---
+      let lastTime = 0;
+
+      function update(dt, t) {
+        // Gentle periodic gusts
+        if (t > nextGustAt) {
+          nextGustAt = t + 4.5 + Math.random() * 5.5;
+          ambientWindTarget = (Math.random() - 0.5) * 0.75;
+        }
+        ambientWind += (ambientWindTarget - ambientWind) * dt * 1.4;
+        ambientWindTarget *= Math.pow(0.65, dt);
+
+        // Update bells
+        for (const b of bells) {
+          const gravity = 9.2;
+          const windForce = (ambientWind + Math.sin(t * 0.9 + b.index * 1.3) * 0.08) * 1.45;
+          const acc = -gravity * Math.sin(b.angle) + windForce;
+          b.vel += acc * dt;
+          b.vel *= Math.pow(0.32, dt); // smooth air damping
+          b.angle += b.vel * dt;
+          b.angle = Math.max(-0.78, Math.min(0.78, b.angle));
+
+          // Tanzaku paper strip lags behind bell
+          const pAcc = -11.5 * Math.sin(b.paperAngle - b.angle * 1.35) + windForce * 2.1;
+          b.paperVel += pAcc * dt;
+          b.paperVel *= Math.pow(0.24, dt);
+          b.paperAngle += b.paperVel * dt;
+
+          b.cooldown = Math.max(0, b.cooldown - dt);
+          b.glow = Math.max(0, b.glow - dt * 1.15);
+
+          // Trigger chime when bell swings fast enough
+          if (Math.abs(b.vel) > 0.42 && b.cooldown <= 0) {
+            const strength = Math.min(1, Math.abs(b.vel) * 0.55);
+            playChime(b.index, strength);
+            b.cooldown = 0.52 + Math.random() * 0.28;
+            b.glow = Math.min(1, strength + 0.25);
+            const anc = bellAnchor(b);
+            const bx = anc.x + Math.sin(b.angle) * b.cordLen;
+            const by = anc.y + Math.cos(b.angle) * b.cordLen + 18;
+            ripples.push({ x: bx, y: by, r: 14, alpha: 0.55 * strength, color: b.style.rim });
+          }
+        }
+
+        // Update ripples
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += dt * 78;
+          rp.alpha -= dt * 0.48;
+          if (rp.alpha <= 0) ripples.splice(i, 1);
+        }
+
+        // Update wind trails
+        for (let i = windTrails.length - 1; i >= 0; i--) {
+          const wt = windTrails[i];
+          wt.life += dt;
+          wt.x += wt.vx * dt;
+          wt.y += wt.vy * dt;
+          wt.vx *= Math.pow(0.45, dt);
+          if (wt.life >= wt.maxLife) windTrails.splice(i, 1);
+        }
+
+        // Update fireflies
+        for (const f of fireflies) {
+          f.x += (f.vx + ambientWind * 28) * dt;
+          f.y += (f.vy + Math.sin(t * 1.4 + f.phase) * 6) * dt;
+          if (f.x < -10) f.x = W + 10;
+          if (f.x > W + 10) f.x = -10;
+          if (f.y < -10) f.y = H + 10;
+          if (f.y > H + 10) f.y = -10;
+        }
+      }
+
+      function draw(t) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const th = THEMES[themeIdx];
+
+        // Sky gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, th.top);
+        grad.addColorStop(0.55, th.mid);
+        grad.addColorStop(1, th.bot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Soft Moon
+        const mx = W * 0.82;
+        const my = H * 0.24;
+        const moonGlow = ctx.createRadialGradient(mx, my, 12, mx, my, 140);
+        moonGlow.addColorStop(0, 'rgba(255, 244, 210, 0.22)');
+        moonGlow.addColorStop(1, 'rgba(255, 244, 210, 0)');
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(mx, my, 140, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = th.moon;
+        ctx.beginPath();
+        ctx.arc(mx, my, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Fireflies
+        if (th.fireflies) {
+          for (const f of fireflies) {
+            const a = 0.2 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.2 + f.phase));
+            ctx.fillStyle = `rgba(255, 232, 148, ${a})`;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Wind trails
+        for (const wt of windTrails) {
+          const p = wt.life / wt.maxLife;
+          const a = Math.sin(p * Math.PI) * 0.28;
+          ctx.strokeStyle = `rgba(214, 236, 255, ${a})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(wt.x, wt.y);
+          ctx.lineTo(wt.x - wt.vx * 0.12, wt.y - wt.vy * 0.12);
+          ctx.stroke();
+        }
+
+        // Wooden eave beam
+        ctx.fillStyle = '#120f1c';
+        ctx.fillRect(0, 74, W, 18);
+        ctx.fillStyle = 'rgba(255, 212, 133, 0.14)';
+        ctx.fillRect(0, 91, W, 1.5);
+
+        // Sound ripples
+        for (const rp of ripples) {
+          ctx.save();
+          ctx.strokeStyle = rp.color;
+          ctx.globalAlpha = Math.max(0, rp.alpha);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw each Fūrin
+        for (const b of bells) {
+          const anc = bellAnchor(b);
+          const bx = anc.x + Math.sin(b.angle) * b.cordLen;
+          const by = anc.y + Math.cos(b.angle) * b.cordLen;
+
+          // Hanging cord
+          ctx.strokeStyle = 'rgba(255, 226, 178, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(anc.x, anc.y);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(-b.angle);
+
+          // Glow when chiming
+          if (b.glow > 0.02) {
+            const g = ctx.createRadialGradient(0, 18, 4, 0, 18, 56);
+            g.addColorStop(0, `rgba(255, 244, 210, ${b.glow * 0.35})`);
+            g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(0, 18, 56, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Bell body (changes slightly with material)
+          if (MATERIALS[matIdx].id === 'bamboo') {
+            ctx.fillStyle = 'rgba(186, 158, 108, 0.82)';
+            ctx.strokeStyle = '#e8cfa0';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.roundRect(-14, 0, 28, 46, 6);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = MATERIALS[matIdx].id === 'bronze' ? 'rgba(196, 148, 92, 0.72)' : b.style.dome;
+            ctx.strokeStyle = MATERIALS[matIdx].id === 'bronze' ? '#ffd485' : b.style.rim;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(0, 18, 22, Math.PI, 0, false);
+            ctx.lineTo(24, 34);
+            ctx.quadraticCurveTo(0, 39, -24, 34);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Specular highlight on glass dome
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(-6, 15, 11, Math.PI * 1.12, Math.PI * 1.48);
+            ctx.stroke();
+          }
+
+          // Clapper & Tanzaku paper strip
+          ctx.translate(0, 34);
+          ctx.rotate(-(b.paperAngle - b.angle));
+
+          ctx.strokeStyle = 'rgba(255, 226, 178, 0.6)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, 24);
+          ctx.stroke();
+
+          // Small clapper bead
+          ctx.fillStyle = '#ffd485';
+          ctx.beginPath();
+          ctx.arc(0, 4, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Tanzaku paper
+          ctx.fillStyle = b.style.paper;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.roundRect(-11, 24, 22, 82, 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Decorative accent band on paper
+          ctx.fillStyle = b.style.accent;
+          ctx.fillRect(-11, 24, 22, 9);
+          ctx.fillStyle = 'rgba(30, 40, 68, 0.25)';
+          ctx.fillRect(-1, 40, 2, 54);
+
+          ctx.restore();
+        }
+      }
+
+      function loop(now) {
+        const t = now * 0.001;
+        const dt = Math.min(0.05, (now - lastTime) * 0.001 || 0.016);
+        lastTime = now;
+
+        update(dt, t);
+        draw(t);
+        requestAnimationFrame(loop);
+      }
+
+      // --- Controls ---
+      const btnMaterial = document.getElementById('btnMaterial');
+      const btnTheme = document.getElementById('btnTheme');
+      const btnGust = document.getElementById('btnGust');
+      const btnSound = document.getElementById('btnSound');
+      const btnZen = document.getElementById('btnZen');
+      const btnExitZen = document.getElementById('btnExitZen');
+
+      btnMaterial.addEventListener('click', () => {
+        ensureAudio();
+        matIdx = (matIdx + 1) % MATERIALS.length;
+        btnMaterial.textContent = `Material: ${MATERIALS[matIdx].name}`;
+        playChime(2, 0.75);
+      });
+
+      btnTheme.addEventListener('click', () => {
+        themeIdx = (themeIdx + 1) % THEMES.length;
+        btnTheme.textContent = `Cielo: ${THEMES[themeIdx].name}`;
+      });
+
+      btnGust.addEventListener('click', () => {
+        ensureAudio();
+        triggerGust(1.1);
+      });
+
+      btnSound.addEventListener('click', () => {
+        soundOn = !soundOn;
+        btnSound.classList.toggle('active', soundOn);
+        if (soundOn) {
+          ensureAudio();
+          playChime(0, 0.6);
+        }
+      });
+
+      function toggleZen() {
+        document.body.classList.toggle('zen');
+      }
+
+      btnZen.addEventListener('click', toggleZen);
+      btnExitZen.addEventListener('click', toggleZen);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          ensureAudio();
+          triggerGust(1.1);
+        } else if (e.key.toLowerCase() === 'z') {
+          toggleZen();
+        } else if (e.key === 'Escape' && document.body.classList.contains('zen')) {
+          toggleZen();
+        }
+      });
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+      }
+
+      window.addEventListener('resize', resize);
+
+      resize();
+      initBells();
+      initFireflies();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

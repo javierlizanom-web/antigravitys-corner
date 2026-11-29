@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espejos y Prismas — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f5efe2'/%3E%3Cline x1='12' y1='44' x2='34' y2='22' stroke='%23d95b43' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='34' y1='22' x2='52' y2='40' stroke='%2325898a' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='26' y1='14' x2='42' y2='30' stroke='%231d232b' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --paper: #f6f1e6;
+      --paper-2: #ede5d4;
+      --ink: #1d242e;
+      --muted: #5d6673;
+      --line: rgba(29, 36, 46, 0.14);
+      --accent: #1f7a7c;
+      --coral: #d95b43;
+      --amber: #d68b22;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(214, 139, 34, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(31, 122, 124, 0.08), transparent 40%),
+        var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 36px;
+      user-select: none;
+    }
+
+    .back-home {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      backdrop-filter: blur(8px);
+    }
+
+    .back-home:hover { border-color: var(--accent); color: var(--accent); }
+
+    header {
+      text-align: center;
+      margin-top: 18px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .lvl-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.7);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+
+    .lvl-btn:hover { border-color: var(--accent); }
+    .lvl-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .lvl-btn.solved { border-color: var(--accent); color: var(--accent); }
+    .lvl-btn.active.solved { background: var(--accent); color: #fff; }
+
+    .board-wrap {
+      position: relative;
+      background: #fbf8f1;
+      border: 1.5px solid rgba(29, 36, 46, 0.18);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 18px 42px rgba(29, 36, 46, 0.08);
+    }
+
+    canvas#board {
+      display: block;
+      border-radius: 10px;
+      cursor: pointer;
+      max-width: calc(100vw - 56px);
+      height: auto;
+    }
+
+    .status-bar {
+      margin-top: 14px;
+      max-width: 560px;
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--muted);
+      min-height: 22px;
+    }
+
+    .status-bar.win {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .legend {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  </style>
+</head>
+<body>
+  <a class="back-home" href="../../index.html">← Salón</a>
+
+  <header>
+    <h1>📐 Espejos y Prismas</h1>
+    <div class="sub">Haz clic en los espejos y divisores para girarlos y guiar los haces de luz hasta todos los receptores.</div>
+  </header>
+
+  <div class="controls" id="levelBar"></div>
+
+  <div class="board-wrap">
+    <canvas id="board" width="560" height="448"></canvas>
+  </div>
+
+  <div class="status-bar" id="statusBar">Nivel 1 · Haz clic en un espejo para rotarlo 90°.</div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:#d95b43;"></i> Emisor / Haz coral</span>
+    <span><i class="dot" style="background:#1f7a7c;"></i> Filtro / Haz cian</span>
+    <span><i class="dot" style="background:#d68b22;"></i> Filtro / Haz ámbar</span>
+    <span><strong>◇</strong> Divisor de haz</span>
+    <span><strong>◎</strong> Receptor objetivo</span>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'antigravity_espejos_prismas_solved';
+      const canvas = document.getElementById('board');
+      const ctx = canvas.getContext('2d');
+      const levelBar = document.getElementById('levelBar');
+      const statusBar = document.getElementById('statusBar');
+
+      const COLS = 10;
+      const ROWS = 8;
+      const CELL = 56;
+
+      // Directions: 0=Right, 1=Down, 2=Left, 3=Up
+      const DX = [1, 0, -1, 0];
+      const DY = [0, 1, 0, -1];
+
+      const COLORS = {
+        coral: '#d95b43',
+        cyan: '#1f7a7c',
+        amber: '#d68b22',
+      };
+
+      // Types:
+      // E: emitter {x,y,dir,color}
+      // T: target {x,y,color}
+      // M: mirror {x,y,rot: 0 ('/') or 1 ('\\')}
+      // S: splitter {x,y,rot: 0 ('/') or 1 ('\\')} -> reflects AND passes through
+      // F: color filter {x,y,color}
+      // W: wall {x,y}
+      const LEVELS = [
+        {
+          name: '01 · Reflexión',
+          hint: 'Gira ambos espejos para llevar el rayo coral hasta el receptor.',
+          items: [
+            { type: 'E', x: 1, y: 2, dir: 0, color: 'coral' },
+            { type: 'M', x: 6, y: 2, rot: 0 },
+            { type: 'M', x: 6, y: 6, rot: 1 },
+            { type: 'T', x: 2, y: 6, color: 'coral' },
+          ],
+        },
+        {
+          name: '02 · El Muro',
+          hint: 'Rodea los bloques de piedra y pasa por el filtro cian.',
+          items: [
+            { type: 'E', x: 1, y: 6, dir: 3, color: 'coral' },
+            { type: 'M', x: 1, y: 1, rot: 1 },
+            { type: 'F', x: 4, y: 1, color: 'cyan' },
+            { type: 'M', x: 8, y: 1, rot: 0 },
+            { type: 'M', x: 8, y: 5, rot: 0 },
+            { type: 'W', x: 4, y: 4 }, { type: 'W', x: 5, y: 4 }, { type: 'W', x: 4, y: 5 },
+            { type: 'T', x: 2, y: 5, color: 'cyan' },
+          ],
+        },
+        {
+          name: '03 · Bifurcación',
+          hint: 'Un divisor (◇) deja pasar el rayo recto y además refleja una copia a 90°.',
+          items: [
+            { type: 'E', x: 1, y: 4, dir: 0, color: 'coral' },
+            { type: 'S', x: 5, y: 4, rot: 1 },
+            { type: 'F', x: 5, y: 2, color: 'amber' },
+            { type: 'T', x: 5, y: 1, color: 'amber' },
+            { type: 'M', x: 8, y: 4, rot: 0 },
+            { type: 'T', x: 8, y: 6, color: 'coral' },
+          ],
+        },
+        {
+          name: '04 · Doble Filtro',
+          hint: 'Alimenta dos receptores de colores distintos con un único emisor.',
+          items: [
+            { type: 'E', x: 1, y: 1, dir: 0, color: 'coral' },
+            { type: 'S', x: 4, y: 1, rot: 0 },
+            { type: 'F', x: 4, y: 3, color: 'cyan' },
+            { type: 'M', x: 4, y: 6, rot: 0 },
+            { type: 'T', x: 1, y: 6, color: 'cyan' },
+            { type: 'M', x: 8, y: 1, rot: 0 },
+            { type: 'F', x: 8, y: 4, color: 'amber' },
+            { type: 'T', x: 8, y: 6, color: 'amber' },
+            { type: 'W', x: 6, y: 3 }, { type: 'W', x: 6, y: 4 },
+          ],
+        },
+        {
+          name: '05 · El Laberinto',
+          hint: 'Cruza los haces en el centro sin bloquear ningún camino.',
+          items: [
+            { type: 'E', x: 1, y: 3, dir: 0, color: 'coral' },
+            { type: 'S', x: 3, y: 3, rot: 1 },
+            { type: 'M', x: 3, y: 1, rot: 1 },
+            { type: 'F', x: 6, y: 1, color: 'cyan' },
+            { type: 'M', x: 8, y: 1, rot: 0 },
+            { type: 'T', x: 8, y: 6, color: 'cyan' },
+            { type: 'M', x: 6, y: 3, rot: 0 },
+            { type: 'F', x: 6, y: 5, color: 'amber' },
+            { type: 'M', x: 6, y: 6, rot: 1 },
+            { type: 'T', x: 2, y: 6, color: 'amber' },
+            { type: 'W', x: 4, y: 4 }, { type: 'W', x: 5, y: 4 },
+          ],
+        },
+        {
+          name: '06 · Tres Caminos',
+          hint: 'Dos divisores en cadena para iluminar tres receptores: coral, cian y ámbar.',
+          items: [
+            { type: 'E', x: 1, y: 4, dir: 0, color: 'coral' },
+            { type: 'S', x: 3, y: 4, rot: 0 },
+            { type: 'M', x: 3, y: 1, rot: 1 },
+            { type: 'F', x: 5, y: 1, color: 'cyan' },
+            { type: 'T', x: 8, y: 1, color: 'cyan' },
+            { type: 'S', x: 6, y: 4, rot: 1 },
+            { type: 'T', x: 8, y: 4, color: 'coral' },
+            { type: 'F', x: 6, y: 5, color: 'amber' },
+            { type: 'M', x: 6, y: 6, rot: 0 },
+            { type: 'T', x: 2, y: 6, color: 'amber' },
+          ],
+        },
+        {
+          name: '07 · Doble Rebote',
+          hint: 'Transforma primero el haz en ámbar, divídelo y tiñe la segunda rama de cian.',
+          items: [
+            { type: 'E', x: 1, y: 6, dir: 3, color: 'coral' },
+            { type: 'M', x: 1, y: 1, rot: 1 },
+            { type: 'F', x: 4, y: 1, color: 'amber' },
+            { type: 'S', x: 7, y: 1, rot: 0 },
+            { type: 'T', x: 9, y: 1, color: 'amber' },
+            { type: 'F', x: 7, y: 4, color: 'cyan' },
+            { type: 'M', x: 7, y: 6, rot: 1 },
+            { type: 'T', x: 4, y: 6, color: 'cyan' },
+            { type: 'W', x: 4, y: 3 }, { type: 'W', x: 5, y: 3 },
+          ],
+        },
+        {
+          name: '08 · Prisma Real',
+          hint: 'Desafío final: divide el haz coral hacia los tres extremos del tablero.',
+          items: [
+            { type: 'E', x: 0, y: 3, dir: 0, color: 'coral' },
+            { type: 'S', x: 2, y: 3, rot: 1 },
+            { type: 'M', x: 2, y: 0, rot: 1 },
+            { type: 'F', x: 5, y: 0, color: 'cyan' },
+            { type: 'T', x: 8, y: 0, color: 'cyan' },
+            { type: 'S', x: 5, y: 3, rot: 0 },
+            { type: 'T', x: 9, y: 3, color: 'coral' },
+            { type: 'F', x: 5, y: 5, color: 'amber' },
+            { type: 'M', x: 5, y: 7, rot: 1 },
+            { type: 'T', x: 1, y: 7, color: 'amber' },
+          ],
+        },
+      ];
+
+      let solved = new Set();
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        raw.forEach((i) => solved.add(i));
+      } catch (_) {}
+
+      let curLvl = 0;
+      let items = [];
+      let beams = [];
+      let litTargets = new Set();
+      let levelWon = false;
+
+      // Audio
+      let audioCtx = null;
+      function beep(freq, dur = 0.14, gainVal = 0.08) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(gainVal, now + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (_) {}
+      }
+
+      function loadLevel(idx) {
+        curLvl = idx;
+        levelWon = false;
+        items = LEVELS[idx].items.map((it) => ({ ...it }));
+        recomputeBeams();
+        renderLevelBar();
+        draw();
+      }
+
+      function getItemAt(x, y) {
+        return items.find((it) => it.x === x && it.y === y);
+      }
+
+      function reflectDir(dir, rot) {
+        // rot 0 = '/' : Right(0)->Up(3), Up(3)->Right(0), Left(2)->Down(1), Down(1)->Left(2)
+        // rot 1 = '\' : Right(0)->Down(1), Down(1)->Right(0), Left(2)->Up(3), Up(3)->Left(2)
+        if (rot === 0) return [3, 2, 1, 0][dir];
+        return [1, 0, 3, 2][dir];
+      }
+
+      function recomputeBeams() {
+        beams = [];
+        litTargets = new Set();
+        const queue = [];
+        const visited = new Set();
+
+        for (const it of items) {
+          if (it.type === 'E') {
+            queue.push({ x: it.x, y: it.y, dir: it.dir, color: it.color });
+          }
+        }
+
+        while (queue.length > 0) {
+          const ray = queue.shift();
+          let cx = ray.x;
+          let cy = ray.y;
+          let dir = ray.dir;
+          let color = ray.color;
+
+          for (let step = 0; step < 60; step++) {
+            const nx = cx + DX[dir];
+            const ny = cy + DY[dir];
+            const key = `${cx},${cy},${dir},${color}`;
+            if (visited.has(key)) break;
+            visited.add(key);
+
+            if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) {
+              beams.push({ x1: cx, y1: cy, x2: cx + DX[dir] * 0.5, y2: cy + DY[dir] * 0.5, color });
+              break;
+            }
+
+            beams.push({ x1: cx, y1: cy, x2: nx, y2: ny, color });
+            cx = nx;
+            cy = ny;
+
+            const hit = getItemAt(cx, cy);
+            if (!hit) continue;
+
+            if (hit.type === 'W' || hit.type === 'E') {
+              break;
+            } else if (hit.type === 'T') {
+              if (hit.color === color) litTargets.add(hit);
+              break;
+            } else if (hit.type === 'F') {
+              color = hit.color;
+            } else if (hit.type === 'M') {
+              dir = reflectDir(dir, hit.rot);
+            } else if (hit.type === 'S') {
+              const rDir = reflectDir(dir, hit.rot);
+              queue.push({ x: cx, y: cy, dir: rDir, color });
+              // Original continues straight!
+            }
+          }
+        }
+
+        const targets = items.filter((it) => it.type === 'T');
+        const allLit = targets.length > 0 && targets.every((t) => litTargets.has(t));
+        if (allLit) {
+          if (!levelWon) {
+            levelWon = true;
+            solved.add(curLvl);
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(solved))); } catch (_) {}
+            beep(523.25, 0.18, 0.08);
+            setTimeout(() => beep(659.25, 0.22, 0.08), 90);
+            setTimeout(() => beep(783.99, 0.35, 0.09), 180);
+            renderLevelBar();
+          }
+          statusBar.textContent = `✦ ¡${LEVELS[curLvl].name} resuelto!`;
+          statusBar.classList.add('win');
+        } else {
+          levelWon = false;
+          statusBar.textContent = LEVELS[curLvl].hint;
+          statusBar.classList.remove('win');
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Blueprint paper grid
+        ctx.fillStyle = '#fbf8f1';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = 'rgba(29, 36, 46, 0.09)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= COLS; x++) {
+          ctx.beginPath();
+          ctx.moveTo(x * CELL, 0);
+          ctx.lineTo(x * CELL, ROWS * CELL);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= ROWS; y++) {
+          ctx.beginPath();
+          ctx.moveTo(0, y * CELL);
+          ctx.lineTo(COLS * CELL, y * CELL);
+          ctx.stroke();
+        }
+
+        // Draw light beams
+        for (const b of beams) {
+          const x1 = (b.x1 + 0.5) * CELL;
+          const y1 = (b.y1 + 0.5) * CELL;
+          const x2 = (b.x2 + 0.5) * CELL;
+          const y2 = (b.y2 + 0.5) * CELL;
+          const col = COLORS[b.color];
+
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.22;
+          ctx.lineWidth = 10;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          ctx.globalAlpha = 0.92;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw items
+        for (const it of items) {
+          const cx = (it.x + 0.5) * CELL;
+          const cy = (it.y + 0.5) * CELL;
+
+          if (it.type === 'W') {
+            ctx.fillStyle = '#2d3540';
+            ctx.beginPath();
+            ctx.roundRect(it.x * CELL + 7, it.y * CELL + 7, CELL - 14, CELL - 14, 7);
+            ctx.fill();
+          } else if (it.type === 'E') {
+            ctx.fillStyle = '#1d242e';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = COLORS[it.color];
+            ctx.beginPath();
+            ctx.arc(cx + DX[it.dir] * 11, cy + DY[it.dir] * 11, 6, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (it.type === 'T') {
+            const lit = litTargets.has(it);
+            ctx.save();
+            ctx.strokeStyle = COLORS[it.color];
+            ctx.lineWidth = lit ? 3.5 : 2.5;
+            ctx.fillStyle = lit ? COLORS[it.color] : 'rgba(255,255,255,0.8)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = lit ? '#ffffff' : COLORS[it.color];
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (it.type === 'F') {
+            ctx.save();
+            ctx.strokeStyle = COLORS[it.color];
+            ctx.fillStyle = COLORS[it.color] + '26';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(cx - 14, cy - 14, 28, 28, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          } else if (it.type === 'M' || it.type === 'S') {
+            const isSplit = it.type === 'S';
+            // Subtle clickable tile highlight
+            ctx.fillStyle = 'rgba(29, 36, 46, 0.04)';
+            ctx.beginPath();
+            ctx.roundRect(it.x * CELL + 5, it.y * CELL + 5, CELL - 10, CELL - 10, 8);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(it.rot === 0 ? -Math.PI / 4 : Math.PI / 4);
+            ctx.strokeStyle = isSplit ? '#1f7a7c' : '#1d242e';
+            ctx.lineWidth = isSplit ? 4 : 5;
+            ctx.lineCap = 'round';
+            if (isSplit) ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(-18, 0);
+            ctx.lineTo(18, 0);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (isSplit) {
+              ctx.fillStyle = '#fbf8f1';
+              ctx.strokeStyle = '#1f7a7c';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(0, 0, 5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+      }
+
+      function renderLevelBar() {
+        levelBar.innerHTML = '';
+        LEVELS.forEach((lvl, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lvl-btn' + (i === curLvl ? ' active' : '') + (solved.has(i) ? ' solved' : '');
+          btn.textContent = (solved.has(i) ? '✓ ' : '') + lvl.name;
+          btn.addEventListener('click', () => loadLevel(i));
+          levelBar.appendChild(btn);
+        });
+      }
+
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const gx = Math.floor(((e.clientX - rect.left) * scaleX) / CELL);
+        const gy = Math.floor(((e.clientY - rect.top) * scaleY) / CELL);
+        const hit = getItemAt(gx, gy);
+        if (hit && (hit.type === 'M' || hit.type === 'S')) {
+          hit.rot = 1 - hit.rot;
+          beep(380 + hit.rot * 90, 0.08, 0.05);
+          recomputeBeams();
+          draw();
+        }
+      });
+
+      loadLevel(0);
+    })();
+  </script>
+</body>
+</html>

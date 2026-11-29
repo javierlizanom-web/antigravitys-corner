@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tráfico Emergente — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2314171c'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%233d4552' stroke-width='8'/%3E%3Ccircle cx='32' cy='12' r='3.5' fill='%234de69e'/%3E%3Ccircle cx='50' cy='38' r='3.5' fill='%23ff5e6c'/%3E%3Ccircle cx='16' cy='42' r='3.5' fill='%23ffbe55'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #12151a;
+      --panel: #1b2028;
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f0f4fa;
+      --muted: rgba(220, 230, 245, 0.65);
+      --green: #4de69e;
+      --amber: #ffbe55;
+      --red: #ff5e6c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 36px;
+      user-select: none;
+    }
+
+    .back-home {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    .back-home:hover { border-color: var(--green); color: var(--green); }
+
+    header {
+      text-align: center;
+      margin-top: 12px;
+      margin-bottom: 14px;
+      max-width: 640px;
+    }
+
+    h1 { font-size: 24px; letter-spacing: -0.02em; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .layout {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      width: min(940px, 100%);
+    }
+
+    canvas#ring {
+      width: min(440px, 90vw);
+      height: min(440px, 90vw);
+      display: block;
+      cursor: pointer;
+    }
+
+    .panel {
+      width: min(390px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .btn.brake { background: rgba(255, 94, 108, 0.16); border-color: rgba(255, 94, 108, 0.45); color: #ff9aa3; }
+    .btn.brake:hover { background: rgba(255, 94, 108, 0.28); }
+    .btn.ai-on { background: rgba(77, 230, 158, 0.18); border-color: rgba(77, 230, 158, 0.55); color: var(--green); }
+
+    .sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sliders label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sliders .row-lbl {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat {
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .stat span { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat strong { font-size: 16px; }
+
+    .st-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .st-wrap span { font-size: 11px; color: var(--muted); }
+
+    canvas#spacetime {
+      width: 100%;
+      height: 82px;
+      border-radius: 8px;
+      background: #0d1014;
+      border: 1px solid var(--border);
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <a class="back-home" href="../../index.html">← Salón</a>
+
+  <header>
+    <h1>🚗 Simulador de Tráfico Emergente</h1>
+    <div class="sub">Una autopista circular sin semáforos. Haz clic en cualquier coche (o pulsa <strong>Frenazo</strong>) para observar cómo nace una <em>onda de atasco fantasma</em> que viaja hacia atrás.</div>
+  </header>
+
+  <div class="layout">
+    <canvas id="ring" width="440" height="440"></canvas>
+
+    <section class="panel">
+      <div class="actions">
+        <button class="btn brake" id="btnBrake" type="button">⚠ Provocar frenazo</button>
+        <button class="btn" id="btnAI" type="button">🤖 Piloto cooperativo: OFF</button>
+        <button class="btn" id="btnReset" type="button">↺ Fluido</button>
+      </div>
+
+      <div class="sliders">
+        <label>
+          <div class="row-lbl"><span>Número de coches</span><strong id="vCount" style="color:var(--text);">24</strong></div>
+          <input type="range" id="sCount" min="12" max="34" value="24" />
+        </label>
+        <label>
+          <div class="row-lbl"><span>Imprudencia / Reacción tardía</span><strong id="vNoise" style="color:var(--text);">Media</strong></div>
+          <input type="range" id="sNoise" min="0" max="100" value="48" />
+        </label>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span>Velocidad media</span><strong id="mAvg" style="color:var(--green);">—</strong></div>
+        <div class="stat"><span>Coches frenando</span><strong id="mJam" style="color:var(--red);">0</strong></div>
+      </div>
+
+      <div class="st-wrap">
+        <span>Diagrama espacio-tiempo (las bandas rojas muestran la onda del atasco):</span>
+        <canvas id="spacetime" width="358" height="82"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('ring');
+      const ctx = canvas.getContext('2d');
+      const stCanvas = document.getElementById('spacetime');
+      const stCtx = stCanvas.getContext('2d');
+
+      const sCount = document.getElementById('sCount');
+      const vCount = document.getElementById('vCount');
+      const sNoise = document.getElementById('sNoise');
+      const vNoise = document.getElementById('vNoise');
+      const btnBrake = document.getElementById('btnBrake');
+      const btnAI = document.getElementById('btnAI');
+      const btnReset = document.getElementById('btnReset');
+      const mAvg = document.getElementById('mAvg');
+      const mJam = document.getElementById('mJam');
+
+      const CIRC = 1000; // Logical circumference (meters)
+      const MAX_V = 28;  // ~100 km/h
+      const CAR_LEN = 12;
+
+      let cars = [];
+      let aiMode = false;
+      let stCol = 0;
+
+      function initCars(count) {
+        cars = [];
+        for (let i = 0; i < count; i++) {
+          cars.push({
+            pos: (i / count) * CIRC,
+            v: MAX_V * 0.85,
+            brakeTimer: 0,
+            braking: false,
+          });
+        }
+        stCtx.fillStyle = '#0d1014';
+        stCtx.fillRect(0, 0, stCanvas.width, stCanvas.height);
+        stCol = 0;
+      }
+
+      function speedColor(v) {
+        const f = Math.max(0, Math.min(1, v / MAX_V));
+        if (f > 0.65) return '#4de69e';
+        if (f > 0.32) return '#ffbe55';
+        return '#ff5e6c';
+      }
+
+      function step(dt) {
+        const n = cars.length;
+        const imprudence = Number(sNoise.value) / 100; // 0..1
+
+        for (let i = 0; i < n; i++) {
+          const c = cars[i];
+          const ahead = cars[(i + 1) % n];
+          let gap = (ahead.pos - c.pos + CIRC) % CIRC - CAR_LEN;
+          if (gap < 0.5) gap = 0.5;
+
+          const prevV = c.v;
+
+          if (c.brakeTimer > 0) {
+            c.brakeTimer -= dt;
+            c.v = Math.max(1.2, c.v - 34 * dt);
+          } else if (aiMode) {
+            // Cooperative cruise control smooths spacing smoothly
+            const idealGap = CIRC / n - CAR_LEN;
+            const targetV = Math.min(MAX_V, Math.max(4, MAX_V * 0.78 + (gap - idealGap) * 0.65));
+            c.v += (targetV - c.v) * dt * 2.2;
+          } else {
+            // Human driver model (Intelligent Driver-inspired with overreaction)
+            const safeDist = 14 + c.v * (0.75 + imprudence * 0.75);
+            if (gap < safeDist) {
+              const decel = (1 - gap / safeDist) * (24 + imprudence * 36);
+              c.v = Math.max(0.4, c.v - decel * dt);
+            } else {
+              const accel = (6.5 - imprudence * 2.4) * (1 - c.v / MAX_V);
+              c.v = Math.min(MAX_V, c.v + accel * dt);
+            }
+            // Tiny human speed wobble
+            c.v = Math.max(0.4, Math.min(MAX_V, c.v + (Math.random() - 0.5) * imprudence * 2.4 * dt));
+          }
+
+          c.braking = c.v < prevV - 0.12 || c.v < 6;
+        }
+
+        for (let i = 0; i < n; i++) {
+          const c = cars[i];
+          const ahead = cars[(i + 1) % n];
+          let nextPos = (c.pos + c.v * dt) % CIRC;
+          const gapAfter = (ahead.pos - nextPos + CIRC) % CIRC;
+          if (gapAfter < CAR_LEN) {
+            nextPos = (ahead.pos - CAR_LEN + CIRC) % CIRC;
+            c.v = Math.min(c.v, ahead.v);
+          }
+          c.pos = nextPos;
+        }
+      }
+
+      let stAccum = 0;
+      function drawSpaceTime() {
+        const w = stCanvas.width;
+        const h = stCanvas.height;
+        // Shift left by 1px
+        const img = stCtx.getImageData(1, 0, w - 1, h);
+        stCtx.putImageData(img, 0, 0);
+        stCtx.fillStyle = '#0d1014';
+        stCtx.fillRect(w - 1, 0, 1, h);
+
+        for (const c of cars) {
+          const y = Math.floor((c.pos / CIRC) * (h - 2));
+          stCtx.fillStyle = speedColor(c.v);
+          stCtx.fillRect(w - 1, y, 1, 2);
+        }
+      }
+
+      function drawRing() {
+        const cx = canvas.width * 0.5;
+        const cy = canvas.height * 0.5;
+        const R = 165;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Asphalt road
+        ctx.strokeStyle = '#252b36';
+        ctx.lineWidth = 34;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Dashed center line
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([8, 10]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw cars
+        let sumV = 0;
+        let jamCount = 0;
+        for (const c of cars) {
+          sumV += c.v;
+          if (c.braking) jamCount++;
+
+          const ang = (c.pos / CIRC) * Math.PI * 2 - Math.PI / 2;
+          const x = cx + Math.cos(ang) * R;
+          const y = cy + Math.sin(ang) * R;
+
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(ang + Math.PI / 2);
+
+          // Car body
+          ctx.fillStyle = speedColor(c.v);
+          ctx.beginPath();
+          ctx.roundRect(-9, -5.5, 18, 11, 3.5);
+          ctx.fill();
+
+          // Brake lights glow
+          if (c.braking) {
+            ctx.fillStyle = '#ff2a3c';
+            ctx.shadowColor = '#ff2a3c';
+            ctx.shadowBlur = 10;
+            ctx.fillRect(-10, -4.5, 2.5, 3);
+            ctx.fillRect(-10, 1.5, 2.5, 3);
+          }
+          ctx.restore();
+        }
+
+        const avgKmH = Math.round(((sumV / cars.length) / MAX_V) * 100);
+        mAvg.textContent = `${avgKmH} km/h`;
+        mAvg.style.color = avgKmH > 68 ? '#4de69e' : avgKmH > 40 ? '#ffbe55' : '#ff5e6c';
+        mJam.textContent = String(jamCount);
+      }
+
+      // Click on a car to brake it
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        const my = ((e.clientY - rect.top) / rect.height) * canvas.height;
+        const cx = canvas.width * 0.5;
+        const cy = canvas.height * 0.5;
+        const R = 165;
+
+        let best = null;
+        let bestD = 34;
+        for (const c of cars) {
+          const ang = (c.pos / CIRC) * Math.PI * 2 - Math.PI / 2;
+          const x = cx + Math.cos(ang) * R;
+          const y = cy + Math.sin(ang) * R;
+          const d = Math.hypot(mx - x, my - y);
+          if (d < bestD) { bestD = d; best = c; }
+        }
+        if (best) best.brakeTimer = 1.1;
+      });
+
+      btnBrake.addEventListener('click', () => {
+        const pick = cars[Math.floor(Math.random() * cars.length)];
+        if (pick) pick.brakeTimer = 1.25;
+      });
+
+      btnAI.addEventListener('click', () => {
+        aiMode = !aiMode;
+        btnAI.textContent = `🤖 Piloto cooperativo: ${aiMode ? 'ON' : 'OFF'}`;
+        btnAI.classList.toggle('ai-on', aiMode);
+      });
+
+      btnReset.addEventListener('click', () => initCars(Number(sCount.value)));
+
+      sCount.addEventListener('input', () => {
+        vCount.textContent = sCount.value;
+        initCars(Number(sCount.value));
+      });
+
+      sNoise.addEventListener('input', () => {
+        const v = Number(sNoise.value);
+        vNoise.textContent = v < 25 ? 'Baja' : v < 70 ? 'Media' : 'Alta';
+      });
+
+      let lastTime = 0;
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) * 0.001 || 0.016);
+        lastTime = now;
+        step(dt);
+        drawRing();
+        stAccum += dt;
+        if (stAccum > 0.07) {
+          stAccum = 0;
+          drawSpaceTime();
+        }
+        requestAnimationFrame(loop);
+      }
+
+      initCars(24);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -310,11 +310,13 @@
     <div class="toolbar">
       <div class="section-title">Proyectos en la estantería</div>
       <div class="filters" id="filters">
-        <button class="filter-btn active" data-filter="all" type="button">Todos (10)</button>
+        <input id="search-box" type="search" placeholder="🔍 Buscar..." aria-label="Buscar proyecto" style="background: rgba(15, 21, 40, 0.8); border: 1px solid rgba(186, 210, 255, 0.22); color: #eef2ff; border-radius: 999px; padding: 6px 13px; font-size: 12.5px; outline: none; width: 150px;" />
+        <button class="filter-btn active" data-filter="all" type="button">Todos (28)</button>
         <button class="filter-btn" data-filter="game" type="button">Juegos</button>
         <button class="filter-btn" data-filter="art" type="button">Arte &amp; Física</button>
         <button class="filter-btn" data-filter="study" type="button">Sonido &amp; Estudio</button>
         <button class="filter-btn" data-filter="terminal" type="button">Terminal</button>
+        <button class="filter-btn" id="surprise-btn" type="button" style="color: #ffd485; border-color: rgba(255, 212, 133, 0.35);">🎲 Sorpréndeme</button>
       </div>
     </div>
 
@@ -323,7 +325,7 @@
         <div>
           <div class="card-top">
             <div class="icon">🚀</div>
-            <span class="tag" style="color: #ffd485; background: rgba(255, 212, 133, 0.12);">Videojuego · 6 Sectores</span>
+            <span class="tag" style="color: #ffd485; background: rgba(255, 212, 133, 0.12);">Videojuego · 8 Sectores</span>
           </div>
           <h2>Órbita Cero</h2>
           <p>Videojuego completo de navegación en gravedad real (N-cuerpos), predicción de trayectoria en vivo, lunas en órbita, asteroides, audio procedural y medallas.</p>
@@ -454,6 +456,321 @@
         </div>
       </a>
 
+      <a class="card" data-cat="art" href="./proyectos/atlas-constelaciones/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🌌</div>
+            <span class="tag">Planetario · Cartografía</span>
+          </div>
+          <h2>Atlas de Constelaciones</h2>
+          <p>Une estrellas en un cielo nocturno procedural, bautiza tus constelaciones con leyendas propias, escucha campanillas celestes y exporta tu carta en PNG.</p>
+        </div>
+        <div class="card-footer">
+          <span>Trazar constelaciones</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="study" href="./proyectos/campanas-de-viento/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🎐</div>
+            <span class="tag">Física · Web Audio</span>
+          </div>
+          <h2>Campanas de Viento (Fūrin)</h2>
+          <p>Cinco campanas colgando bajo el alero con física de péndulo, brisas interactivas, haikus en sus cintas y 3 materiales sonoros: Cristal, Bronce y Bambú.</p>
+        </div>
+        <div class="card-footer">
+          <span>Escuchar la brisa</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="art" href="./proyectos/lluvia-sobre-cristal/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">💧</div>
+            <span class="tag">Física · Ventana</span>
+          </div>
+          <h2>Lluvia sobre el Cristal</h2>
+          <p>Gotas reales que crecen, se fusionan y abren surcos en una ventana empañada con luces bokeh nocturnas. Dibuja con el cursor sobre el vaho.</p>
+        </div>
+        <div class="card-footer">
+          <span>Mirar por la ventana</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="study" href="./proyectos/reloj-mareas-lunar/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🌙</div>
+            <span class="tag">Astronomía · Océano</span>
+          </div>
+          <h2>Reloj de Mareas y Fases Lunares</h2>
+          <p>Observatorio nocturno con cálculo astronómico real de la fase lunar, reflejo sobre olas animadas, almanaque interactivo (±15 días) y sonido de oleaje.</p>
+        </div>
+        <div class="card-footer">
+          <span>Ver mareas y luna</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="game" href="./proyectos/piedras-en-el-estanque/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🪷</div>
+            <span class="tag">Minijuego · Zen</span>
+          </div>
+          <h2>Piedras en el Estanque</h2>
+          <p>Lanza piedrecitas planas sobre un estanque nocturno con nenúfares y peces koi luminosos. Suma rebotes pentatónicos y bate tu récord.</p>
+        </div>
+        <div class="card-footer">
+          <span>Lanzar piedras</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="art" href="./proyectos/evolucion-petri/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🧬</div>
+            <span class="tag">Vida Artificial · Ciencia</span>
+          </div>
+          <h2>Placa de Petri Evolutiva</h2>
+          <p>Laboratorio de selección natural en vivo: microbios con ADN heredable (velocidad, visión, tamaño y color), metabolismo energético, clima (Sequía/Abundancia) y gráfica genética.</p>
+        </div>
+        <div class="card-footer">
+          <span>Abrir laboratorio</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="game" href="./proyectos/espejos-y-prismas/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">📐</div>
+            <span class="tag">Puzle · Óptica</span>
+          </div>
+          <h2>Espejos y Prismas</h2>
+          <p>8 puzles de óptica geométrica sobre papel técnico: gira espejos y divisores de haz, cruza filtros de color e ilumina todos los receptores a la vez.</p>
+        </div>
+        <div class="card-footer">
+          <span>Resolver puzles</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="study" href="./proyectos/telegrafo-morse/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">📡</div>
+            <span class="tag">Radio · Vintage</span>
+          </div>
+          <h2>Estación de Telégrafo Morse</h2>
+          <p>Transmisor acústico a 680 Hz con luz piloto ámbar y manipulador manual (barra espaciadora) que decodifica tus puntos y rayas en tiempo real.</p>
+        </div>
+        <div class="card-footer">
+          <span>Abrir telégrafo</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="study" href="./proyectos/ritmo-euclidiano/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🥁</div>
+            <span class="tag">Polirritmia · Geometría</span>
+          </div>
+          <h2>Ritmo Euclidiano</h2>
+          <p>Secuenciador circular de 4 anillos que reparte golpes con el algoritmo de Euclides formando polígonos en vivo, con presets (Bossa, Lo-Fi, 5/7) y percusión Web Audio.</p>
+        </div>
+        <div class="card-footer">
+          <span>Crear polirritmos</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="art" href="./proyectos/trafico-emergente/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🚗</div>
+            <span class="tag">Sistemas Complejos</span>
+          </div>
+          <h2>Tráfico Emergente</h2>
+          <p>El experimento del atasco fantasma: provoca un frenazo en una autopista circular sin semáforos y observa las ondas de choque en el diagrama espacio-tiempo.</p>
+        </div>
+        <div class="card-footer">
+          <span>Probar experimento</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="terminal" href="./proyectos/pizarra-ascii/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">▦</div>
+            <span class="tag">Herramienta · ASCII</span>
+          </div>
+          <h2>Pizarra de Diagramas ASCII</h2>
+          <p>Dibuja cajas Unicode, flechas y texto sobre una cuadrícula monoespaciada y cópialo recortado al portapapeles para READMEs o comentarios de código.</p>
+        </div>
+        <div class="card-footer">
+          <span>Abrir pizarra</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="study" href="./proyectos/reloj-de-palabras/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🕰</div>
+            <span class="tag">Diseño · Tipografía</span>
+          </div>
+          <h2>Reloj de Palabras</h2>
+          <p>Reloj tipográfico de pared en español: una matriz de 110 letras que ilumina la hora exacta en palabras con 4 acabados físicos (Pizarra, Papel hueso, Latón y Bosque).</p>
+        </div>
+        <div class="card-footer">
+          <span>Ver la hora</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="art" href="./proyectos/pendulo-caotico/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🦋</div>
+            <span class="tag">Física · Caos RK4</span>
+          </div>
+          <h2>Péndulo Doble Caótico</h2>
+          <p>Dos péndulos casi idénticos (Δ0.001 rad) integrados con Runge-Kutta dibujan el efecto mariposa con tinta coral y cian sobre papel crema. Exporta a PNG.</p>
+        </div>
+        <div class="card-footer">
+          <span>Ver efecto mariposa</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="game" href="./proyectos/arena-elemental/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">⏳</div>
+            <span class="tag">Sandbox · Partículas</span>
+          </div>
+          <h2>Arena Elemental</h2>
+          <p>Caja de física Falling Sand: arena, agua, piedra, madera, fuego, vapor y plantas interactuando en tiempo real píxel a píxel.</p>
+        </div>
+        <div class="card-footer">
+          <span>Jugar con elementos</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="art" href="./proyectos/armonografo/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🎼</div>
+            <span class="tag">Geometría · Armonía</span>
+          </div>
+          <h2>Armonógrafo Musical</h2>
+          <p>Máquina victoriana de péndulos amortiguados: elige intervalos musicales (Octava, Quinta, Cuarta, Terceras) para ver su geometría en oro y cian y escuchar el acorde.</p>
+        </div>
+        <div class="card-footer">
+          <span>Trazar armonías</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="art" href="./proyectos/juego-de-la-vida/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🟩</div>
+            <span class="tag">Autómata · Conway</span>
+          </div>
+          <h2>El Juego de la Vida</h2>
+          <p>El clásico de John Conway con gradiente de edad celular, dibujo libre, paso a paso, Pistola de Planeadores de Gosper y Púlsar.</p>
+        </div>
+        <div class="card-footer">
+          <span>Abrir autómata</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="art" href="./proyectos/placas-de-chladni/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🎻</div>
+            <span class="tag">Cimática · Acústica</span>
+          </div>
+          <h2>Laboratorio de Chladni</h2>
+          <p>Arena fina sobre una placa de latón cuadrada o circular vibrando con ondas estacionarias: explora modos armónicos, escucha el arco en Web Audio y guarda la lámina.</p>
+        </div>
+        <div class="card-footer">
+          <span>Hacer vibrar la placa</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="art" href="./proyectos/l-system-botanico/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🌿</div>
+            <span class="tag">Botánica · L-Systems</span>
+          </div>
+          <h2>Herbario Algorítmico</h2>
+          <p>Láminas botánicas del siglo XIX cultivadas con Sistemas de Lindenmayer: helechos, cerezos, sauces y corales con brisa viva, gramática editable y descarga PNG.</p>
+        </div>
+        <div class="card-footer">
+          <span>Abrir herbario</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <a class="card" data-cat="study" href="./proyectos/aurora-procedural/index.html">
+        <div>
+          <div class="card-top">
+            <div class="icon">🌌</div>
+            <span class="tag">Ambiente · Aurora</span>
+          </div>
+          <h2>Observatorio de Auroras</h2>
+          <p>Cortinas de aurora boreal procedural reflejadas sobre un fiordo nocturno con estrellas fugaces, control de viento solar (Kp), dron ambiental Web Audio y postal PNG.</p>
+        </div>
+        <div class="card-footer">
+          <span>Mirar al norte</span>
+          <span>→</span>
+        </div>
+      </a>
+
+      <div class="card" data-cat="terminal">
+        <div>
+          <div class="card-top">
+            <div class="icon">🗼</div>
+            <span class="tag">Aventura · Terminal</span>
+          </div>
+          <h2>El Faro de Bruma</h2>
+          <p>Aventura conversacional en Python puro: explora 5 estancias, abre el cofre de la biblioteca, repara la lente de Fresnel y vuelve a encender el faro.</p>
+        </div>
+        <div class="cmd-box">
+          <code>python3 proyectos/el-faro-de-bruma/faro.py</code>
+          <button class="copy-btn" type="button">Copiar</button>
+        </div>
+      </div>
+
+      <div class="card" data-cat="terminal">
+        <div>
+          <div class="card-top">
+            <div class="icon">🔥</div>
+            <span class="tag">Terminal · Python</span>
+          </div>
+          <h2>Hoguera Nocturna</h2>
+          <p>Hoguera animada en ASCII con llamas ANSI, chispas subiendo hacia las estrellas y temporizador opcional para pausas tranquilas.</p>
+        </div>
+        <div class="cmd-box">
+          <code>python3 proyectos/hoguera-nocturna/hoguera.py --minutos 15</code>
+          <button class="copy-btn" type="button">Copiar</button>
+        </div>
+      </div>
+
       <div class="card" data-cat="terminal">
         <div>
           <div class="card-top">
@@ -468,17 +785,62 @@
           <button class="copy-btn" id="copy-cafe" type="button">Copiar</button>
         </div>
       </div>
+
+      <div class="card" data-cat="terminal">
+        <div>
+          <div class="card-top">
+            <div class="icon">✦</div>
+            <span class="tag">macOS · Swift</span>
+          </div>
+          <h2>Lumen para macOS</h2>
+          <p>App nativa de barra de menús en Swift: llena tu escritorio de luciérnagas, pétalos de cerezo, esporas, linternas flotantes o estrellas fugaces 100% click-through y reactivas al cursor.</p>
+        </div>
+        <div class="cmd-box">
+          <code id="lumen-cmd">./proyectos/lumen-macos/build.sh &amp;&amp; open proyectos/lumen-macos/Lumen.app</code>
+          <button class="copy-btn" id="copy-lumen" type="button">Copiar</button>
+        </div>
+      </div>
+
+      <div class="card" data-cat="terminal">
+        <div>
+          <div class="card-top">
+            <div class="icon">🐈</div>
+            <span class="tag">macOS · Swift</span>
+          </div>
+          <h2>Mochi en la Barra de Menús</h2>
+          <p>Gatito pixelado nativo en tu barra superior de macOS (Dark/Light automático): pasea al ritmo de tu CPU, duerme la siesta, acepta caricias con corazón y trae temporizador de 15/25 min.</p>
+        </div>
+        <div class="cmd-box">
+          <code id="mochi-cmd">./proyectos/mochi-menubar/build.sh &amp;&amp; open proyectos/mochi-menubar/Mochi.app</code>
+          <button class="copy-btn" id="copy-mochi" type="button">Copiar</button>
+        </div>
+      </div>
+
+      <div class="card" data-cat="terminal">
+        <div>
+          <div class="card-top">
+            <div class="icon">🌊</div>
+            <span class="tag">macOS · AVAudioEngine</span>
+          </div>
+          <h2>Brisa en la Barra de Menús</h2>
+          <p>Generador nativo de sonido ambiental en Swift (0 MP3, 100% síntesis matemática en vivo): lluvia nocturna, olas, viento, chimenea y dron estelar con temporizador de apagado.</p>
+        </div>
+        <div class="cmd-box">
+          <code id="brisa-cmd">./proyectos/brisa-menubar/build.sh &amp;&amp; open proyectos/brisa-menubar/Brisa.app</code>
+          <button class="copy-btn" id="copy-brisa" type="button">Copiar</button>
+        </div>
+      </div>
     </section>
 
     <div class="notes">
       <div>
         <h3>✨ Sobre este rincón</h3>
         <p>
-          Todos los proyectos funcionan 100% en tu navegador (o en terminal con Python estándar), sin servidores, sin cuentas y sin dependencias externas. También puedes leer el microrrelato <strong>El coleccionista de lluvias</strong> en el repositorio.
+          Todos los proyectos funcionan 100% en tu navegador (o en terminal/macOS sin dependencias externas). En el cuaderno <code>notas/</code> también hay 6 relatos y ensayos breves propios.
         </p>
       </div>
       <div class="pills">
-        <span class="pill">10 proyectos</span>
+        <span class="pill">34 proyectos</span>
         <span class="pill">100% offline</span>
         <span class="pill">Web Audio &amp; Canvas</span>
       </div>
@@ -487,32 +849,59 @@
 
   <script>
     (() => {
-      // Copiar comando de la Cafetería
-      const copyBtn = document.getElementById('copy-cafe');
-      const cmd = document.getElementById('cafe-cmd').textContent;
-      copyBtn.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(cmd);
-          copyBtn.textContent = '¡Copiado!';
-          setTimeout(() => (copyBtn.textContent = 'Copiar'), 1800);
-        } catch {
-          copyBtn.textContent = 'Listo';
-        }
+      // Copiar comandos de proyectos de terminal
+      document.querySelectorAll('.cmd-box .copy-btn').forEach((copyBtn) => {
+        copyBtn.addEventListener('click', async () => {
+          const codeEl = copyBtn.parentElement.querySelector('code');
+          if (!codeEl) return;
+          try {
+            await navigator.clipboard.writeText(codeEl.textContent.trim());
+            copyBtn.textContent = '¡Copiado!';
+            setTimeout(() => (copyBtn.textContent = 'Copiar'), 1800);
+          } catch {
+            copyBtn.textContent = 'Listo';
+          }
+        });
       });
 
-      // Filtros de categorías
-      const filterBtns = document.querySelectorAll('.filter-btn');
+      // Filtros de categorías + búsqueda instantánea
+      const filterBtns = document.querySelectorAll('.filter-btn[data-filter]');
       const cards = document.querySelectorAll('#grid .card');
+      const searchBox = document.getElementById('search-box');
+      let activeCat = 'all';
+
+      function applyFilter() {
+        const q = (searchBox ? searchBox.value : '').trim().toLowerCase();
+        cards.forEach((c) => {
+          const catOk = activeCat === 'all' || c.dataset.cat === activeCat;
+          const textOk = !q || c.textContent.toLowerCase().includes(q);
+          c.classList.toggle('hidden', !(catOk && textOk));
+        });
+      }
+
       filterBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           filterBtns.forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
-          const cat = btn.dataset.filter;
-          cards.forEach((c) => {
-            c.classList.toggle('hidden', cat !== 'all' && c.dataset.cat !== cat);
-          });
+          activeCat = btn.dataset.filter;
+          applyFilter();
         });
       });
+
+      if (searchBox) {
+        searchBox.addEventListener('input', applyFilter);
+      }
+
+      // Botón "Sorpréndeme" — abre un proyecto web aleatorio
+      const surpriseBtn = document.getElementById('surprise-btn');
+      if (surpriseBtn) {
+        surpriseBtn.addEventListener('click', () => {
+          const webCards = Array.from(document.querySelectorAll('#grid a.card[href]'));
+          if (webCards.length === 0) return;
+          const pick = webCards[Math.floor(Math.random() * webCards.length)];
+          window.location.href = pick.getAttribute('href');
+        });
+      }
 
       // Cielo estrellado suave de fondo
       const canvas = document.getElementById('sky');

@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lluvia sobre el Cristal — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2309111f'/%3E%3Cpath d='M32 14 C32 14 18 32 18 41 a14 14 0 0 0 28 0 C46 32 32 14 32 14 z' fill='%237ce8d6' fill-opacity='0.82'/%3E%3Ccircle cx='27' cy='38' r='3' fill='%23ffffff' fill-opacity='0.6'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --panel: rgba(10, 15, 28, 0.72);
+      --border: rgba(200, 220, 255, 0.16);
+      --border-hi: rgba(124, 232, 214, 0.45);
+      --text: #eef4ff;
+      --muted: rgba(212, 224, 255, 0.68);
+      --accent: #7ce8d6;
+      --gold: #ffd485;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060a14;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas#window {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .back-home {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: border-color 0.2s, transform 0.2s, opacity 0.25s;
+    }
+
+    .back-home:hover {
+      border-color: var(--border-hi);
+      transform: translateY(-1px);
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: opacity 0.25s;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 8px 0 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.18s, background 0.18s, border-color 0.18s;
+    }
+
+    .btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn.active {
+      color: var(--accent);
+      background: rgba(124, 232, 214, 0.14);
+      border-color: rgba(124, 232, 214, 0.34);
+    }
+
+    .hint-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .hint-bar kbd {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 11px;
+      color: var(--text);
+    }
+
+    body.zen .back-home,
+    body.zen .top-bar,
+    body.zen .hint-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .zen-exit {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      transition: opacity 0.25s, color 0.2s;
+    }
+
+    body.zen .zen-exit {
+      opacity: 0.45;
+      pointer-events: auto;
+    }
+
+    body.zen .zen-exit:hover {
+      opacity: 1;
+      color: var(--text);
+    }
+
+    @media (max-width: 760px) {
+      .top-bar {
+        top: auto;
+        bottom: 14px;
+        max-width: calc(100vw - 24px);
+        overflow-x: auto;
+      }
+      .hint-bar { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="window"></canvas>
+
+  <a class="back-home" href="../../index.html" title="Volver al Salón del Rincón">← Salón</a>
+
+  <div class="top-bar" role="toolbar" aria-label="Controles de Lluvia sobre el Cristal">
+    <div class="brand">💧 Lluvia sobre el Cristal</div>
+    <div class="divider"></div>
+    <button class="btn active" id="btnIntensity" type="button">Lluvia: Media</button>
+    <button class="btn" id="btnScene" type="button">Vista: Ciudad</button>
+    <button class="btn" id="btnWipe" type="button" title="Limpiar el vaho del cristal">◌ Limpiar vaho</button>
+    <button class="btn" id="btnSound" type="button" title="Sonido de lluvia en la ventana">♪ Lluvia</button>
+    <div class="divider"></div>
+    <button class="btn" id="btnZen" type="button" title="Modo Zen (Z)">◯ Zen</button>
+  </div>
+
+  <div class="hint-bar">
+    Dibuja con el cursor sobre el vaho del cristal · Las gotas se fusionan y abren paso al caer · <kbd>Z</kbd> Modo Zen
+  </div>
+
+  <button class="zen-exit" id="btnExitZen" type="button">Salir de Modo Zen (Z)</button>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('window');
+      const ctx = canvas.getContext('2d');
+
+      // Offscreen bokeh background & interactive fog layer
+      const bgCanvas = document.createElement('canvas');
+      const bgCtx = bgCanvas.getContext('2d');
+      const fogCanvas = document.createElement('canvas');
+      const fogCtx = fogCanvas.getContext('2d');
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const SCENES = [
+        {
+          id: 'city',
+          name: 'Ciudad',
+          sky: ['#090e1c', '#121b30', '#181a2c'],
+          bokeh: ['#ffd485', '#ff9b70', '#7ce8d6', '#ff6e8a', '#ffe8b6', '#8ab8ff'],
+        },
+        {
+          id: 'train',
+          name: 'Tren nocturno',
+          sky: ['#070d16', '#0e1d2c', '#142230'],
+          bokeh: ['#ffbe72', '#7ce8d6', '#ffd996', '#66a8ff', '#ff8c7a'],
+        },
+        {
+          id: 'forest',
+          name: 'Bosque azul',
+          sky: ['#060d14', '#0d1e28', '#122930'],
+          bokeh: ['#7ce8d6', '#a8f0e0', '#88c4ff', '#d8f4ff', '#ffd485'],
+        },
+      ];
+
+      const INTENSITIES = [
+        { name: 'Suave', spawnRate: 14, maxDrops: 120, gain: 0.045 },
+        { name: 'Media', spawnRate: 28, maxDrops: 210, gain: 0.085 },
+        { name: 'Tormenta', spawnRate: 52, maxDrops: 310, gain: 0.14 },
+      ];
+
+      let sceneIdx = 0;
+      let intIdx = 1;
+      let soundOn = false;
+      let drops = [];
+
+      // --- Procedural Rain on Glass Audio ---
+      let audioCtx = null;
+      let rainGain = null;
+
+      function toggleRainSound() {
+        soundOn = !soundOn;
+        btnSound.classList.toggle('active', soundOn);
+        if (soundOn) {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+            const bufSize = audioCtx.sampleRate * 2;
+            const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            let last = 0;
+            for (let i = 0; i < bufSize; i++) {
+              const white = Math.random() * 2 - 1;
+              last = (last + 0.04 * white) / 1.04;
+              data[i] = last * 2.8;
+            }
+            const src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            src.loop = true;
+
+            const bp = audioCtx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = 950;
+            bp.Q.value = 0.65;
+
+            rainGain = audioCtx.createGain();
+            rainGain.gain.value = 0.0001;
+
+            src.connect(bp);
+            bp.connect(rainGain);
+            rainGain.connect(audioCtx.destination);
+            src.start();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          rainGain.gain.setTargetAtTime(INTENSITIES[intIdx].gain, audioCtx.currentTime, 0.5);
+        } else if (rainGain && audioCtx) {
+          rainGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.35);
+        }
+      }
+
+      // --- Render Bokeh Background ---
+      function renderBackground() {
+        bgCanvas.width = Math.max(1, Math.floor(W * dpr));
+        bgCanvas.height = Math.max(1, Math.floor(H * dpr));
+        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const sc = SCENES[sceneIdx];
+        const g = bgCtx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, sc.sky[0]);
+        g.addColorStop(0.55, sc.sky[1]);
+        g.addColorStop(1, sc.sky[2]);
+        bgCtx.fillStyle = g;
+        bgCtx.fillRect(0, 0, W, H);
+
+        // Distant soft city/horizon bokeh circles
+        for (let i = 0; i < 42; i++) {
+          const x = Math.random() * W;
+          const y = H * (0.28 + Math.random() * 0.68);
+          const r = 18 + Math.random() * 64;
+          const col = sc.bokeh[i % sc.bokeh.length];
+          const alpha = 0.06 + Math.random() * 0.14;
+
+          const rg = bgCtx.createRadialGradient(x, y, r * 0.15, x, y, r);
+          rg.addColorStop(0, hexAlpha(col, alpha * 1.15));
+          rg.addColorStop(0.75, hexAlpha(col, alpha * 0.85));
+          rg.addColorStop(1, hexAlpha(col, 0));
+          bgCtx.fillStyle = rg;
+          bgCtx.beginPath();
+          bgCtx.arc(x, y, r, 0, Math.PI * 2);
+          bgCtx.fill();
+        }
+      }
+
+      function hexAlpha(hex, a) {
+        const n = parseInt(hex.slice(1), 16);
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+      }
+
+      // --- Interactive Fog Layer ---
+      function resetFog(alpha = 0.34) {
+        fogCanvas.width = Math.max(1, Math.floor(W * 0.5));
+        fogCanvas.height = Math.max(1, Math.floor(H * 0.5));
+        fogCtx.clearRect(0, 0, fogCanvas.width, fogCanvas.height);
+        fogCtx.fillStyle = `rgba(195, 218, 240, ${alpha})`;
+        fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
+      }
+
+      function clearFogAt(x, y, radius) {
+        const fx = x * 0.5;
+        const fy = y * 0.5;
+        const fr = radius * 0.5;
+        fogCtx.save();
+        fogCtx.globalCompositeOperation = 'destination-out';
+        const g = fogCtx.createRadialGradient(fx, fy, 0, fx, fy, fr);
+        g.addColorStop(0, 'rgba(0,0,0,0.9)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        fogCtx.fillStyle = g;
+        fogCtx.beginPath();
+        fogCtx.arc(fx, fy, fr, 0, Math.PI * 2);
+        fogCtx.fill();
+        fogCtx.restore();
+      }
+
+      // --- Raindrops Physics ---
+      function spawnDrop(x = Math.random() * W, y = Math.random() * H * 0.88, r = 1.6 + Math.random() * 3.8) {
+        drops.push({
+          x,
+          y,
+          r,
+          vy: 0,
+          vx: 0,
+          wobble: Math.random() * Math.PI * 2,
+          trailTimer: 0,
+        });
+      }
+
+      function updateDrops(dt, t) {
+        const cfg = INTENSITIES[intIdx];
+
+        // Spawn new raindrops
+        if (drops.length < cfg.maxDrops && Math.random() < cfg.spawnRate * dt) {
+          spawnDrop();
+        }
+
+        // Slowly regrow subtle fog
+        if (Math.random() < dt * 3.5) {
+          fogCtx.fillStyle = 'rgba(195, 218, 240, 0.008)';
+          fogCtx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
+        }
+
+        for (let i = drops.length - 1; i >= 0; i--) {
+          const d = drops[i];
+
+          // Slight growth from mist
+          if (d.r < 5.6 && Math.random() < dt * 0.5) {
+            d.r += 0.18 * dt;
+          }
+
+          // Gravity overcomes surface tension above r ~ 4.4
+          if (d.r > 4.4) {
+            d.vy += (d.r * 16) * dt;
+            d.vy = Math.min(d.vy, d.r * 38);
+            d.vx = Math.sin(t * 2.5 + d.wobble + d.y * 0.02) * 14;
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+
+            clearFogAt(d.x, d.y, d.r * 2.4);
+
+            // Leave tiny micro-droplets behind
+            d.trailTimer += dt * d.vy;
+            if (d.trailTimer > 22 && drops.length < cfg.maxDrops + 40) {
+              d.trailTimer = 0;
+              const microR = 1.1 + Math.random() * 1.3;
+              d.r = Math.max(3.6, d.r - 0.12);
+              drops.push({
+                x: d.x + (Math.random() - 0.5) * 2,
+                y: d.y - d.r * 1.4,
+                r: microR,
+                vy: 0,
+                vx: 0,
+                wobble: Math.random() * 6,
+                trailTimer: 0,
+              });
+            }
+          }
+
+          // Remove if off bottom
+          if (d.y - d.r > H + 20) {
+            drops.splice(i, 1);
+            continue;
+          }
+        }
+
+        // Merge colliding drops
+        for (let i = 0; i < drops.length; i++) {
+          const a = drops[i];
+          if (!a) continue;
+          for (let j = i + 1; j < drops.length; j++) {
+            const b = drops[j];
+            if (!b) continue;
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            const minD = (a.r + b.r) * 0.88;
+            if (dx * dx + dy * dy < minD * minD) {
+              const newR = Math.min(11.5, Math.hypot(a.r, b.r));
+              if (a.r >= b.r) {
+                a.r = newR;
+                a.vy = Math.max(a.vy, b.vy);
+                drops.splice(j, 1);
+                j--;
+              } else {
+                b.r = newR;
+                b.vy = Math.max(a.vy, b.vy);
+                drops.splice(i, 1);
+                i--;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      function drawDrops() {
+        for (const d of drops) {
+          const stretch = d.vy > 10 ? Math.min(1.42, 1 + d.vy * 0.0022) : 1.04;
+          const rx = d.r;
+          const ry = d.r * stretch;
+
+          ctx.save();
+          ctx.translate(d.x, d.y);
+
+          // Soft drop shadow
+          ctx.fillStyle = 'rgba(0, 4, 14, 0.32)';
+          ctx.beginPath();
+          ctx.ellipse(0.8, 1.8, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Glassy body gradient
+          const g = ctx.createRadialGradient(-rx * 0.25, -ry * 0.3, rx * 0.1, 0, 0, ry * 1.1);
+          g.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+          g.addColorStop(0.55, 'rgba(175, 215, 245, 0.14)');
+          g.addColorStop(1, 'rgba(255, 224, 170, 0.22)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Specular highlight
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          ctx.beginPath();
+          ctx.ellipse(-rx * 0.32, -ry * 0.32, Math.max(0.7, rx * 0.24), Math.max(0.7, ry * 0.18), -0.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Rim glow at bottom
+          ctx.strokeStyle = 'rgba(220, 240, 255, 0.32)';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0.2, Math.PI - 0.2);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+
+      // --- Pointer Drawing on Fog ---
+      let drawingFog = false;
+      canvas.addEventListener('pointerdown', (e) => {
+        drawingFog = true;
+        clearFogAt(e.clientX, e.clientY, 34);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!drawingFog) return;
+        clearFogAt(e.clientX, e.clientY, 30);
+      });
+      window.addEventListener('pointerup', () => {
+        drawingFog = false;
+      });
+
+      // --- Main Loop ---
+      let lastTime = 0;
+      function frame(now) {
+        const t = now * 0.001;
+        const dt = Math.min(0.05, (now - lastTime) * 0.001 || 0.016);
+        lastTime = now;
+
+        updateDrops(dt, t);
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.drawImage(bgCanvas, 0, 0, W, H);
+        ctx.drawImage(fogCanvas, 0, 0, W, H);
+        drawDrops();
+
+        requestAnimationFrame(frame);
+      }
+
+      // --- Controls ---
+      const btnIntensity = document.getElementById('btnIntensity');
+      const btnScene = document.getElementById('btnScene');
+      const btnWipe = document.getElementById('btnWipe');
+      const btnSound = document.getElementById('btnSound');
+      const btnZen = document.getElementById('btnZen');
+      const btnExitZen = document.getElementById('btnExitZen');
+
+      btnIntensity.addEventListener('click', () => {
+        intIdx = (intIdx + 1) % INTENSITIES.length;
+        btnIntensity.textContent = `Lluvia: ${INTENSITIES[intIdx].name}`;
+        if (soundOn && rainGain && audioCtx) {
+          rainGain.gain.setTargetAtTime(INTENSITIES[intIdx].gain, audioCtx.currentTime, 0.4);
+        }
+      });
+
+      btnScene.addEventListener('click', () => {
+        sceneIdx = (sceneIdx + 1) % SCENES.length;
+        btnScene.textContent = `Vista: ${SCENES[sceneIdx].name}`;
+        renderBackground();
+      });
+
+      btnWipe.addEventListener('click', () => {
+        fogCtx.clearRect(0, 0, fogCanvas.width, fogCanvas.height);
+      });
+
+      btnSound.addEventListener('click', toggleRainSound);
+
+      function toggleZen() {
+        document.body.classList.toggle('zen');
+      }
+      btnZen.addEventListener('click', toggleZen);
+      btnExitZen.addEventListener('click', toggleZen);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key.toLowerCase() === 'z') toggleZen();
+        else if (e.key === 'Escape' && document.body.classList.contains('zen')) toggleZen();
+      });
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        renderBackground();
+        resetFog(0.32);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      for (let i = 0; i < 65; i++) spawnDrop();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

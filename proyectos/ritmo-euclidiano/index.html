@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ritmo Euclidiano — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111118'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23ff7c9c' stroke-width='2'/%3E%3Cpolygon points='32,10 51,43 13,43' fill='none' stroke='%23ffd485' stroke-width='2'/%3E%3Ccircle cx='32' cy='10' r='3.5' fill='%237ce8d6'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0e0e14;
+      --panel: rgba(20, 20, 30, 0.88);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f2f2fa;
+      --muted: rgba(230, 230, 245, 0.62);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 25% 20%, rgba(255, 124, 156, 0.08), transparent 45%),
+        radial-gradient(circle at 75% 80%, rgba(124, 232, 214, 0.08), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 36px;
+      user-select: none;
+    }
+
+    .back-home {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    .back-home:hover { border-color: #7ce8d6; color: #7ce8d6; }
+
+    header {
+      text-align: center;
+      margin-top: 14px;
+      margin-bottom: 14px;
+    }
+
+    h1 { font-size: 24px; letter-spacing: -0.02em; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+    .layout {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      width: min(920px, 100%);
+      margin-top: 6px;
+    }
+
+    canvas#wheel {
+      width: min(440px, 90vw);
+      height: min(440px, 90vw);
+      display: block;
+    }
+
+    .controls {
+      width: min(390px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-ctrl {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: rgba(255, 255, 255, 0.11); }
+    .btn.play { background: #7ce8d6; color: #0b1416; border-color: #7ce8d6; }
+
+    .bpm-box {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .presets .btn {
+      font-size: 11.5px;
+      padding: 5px 10px;
+      color: var(--muted);
+    }
+
+    .track {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .track-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .track-sliders {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .track-sliders label {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    input[type="range"] { width: 100%; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <a class="back-home" href="../../index.html">← Salón</a>
+
+  <header>
+    <h1>🥁 Ritmo Euclidiano</h1>
+    <div class="sub">Reparte <em>k</em> golpes uniformemente en <em>n</em> pasos para generar polígonos y polirritmos del mundo.</div>
+  </header>
+
+  <div class="layout">
+    <canvas id="wheel" width="440" height="440"></canvas>
+
+    <section class="controls">
+      <div class="top-ctrl">
+        <button class="btn play" id="btnPlay" type="button">▶ Play</button>
+        <div class="bpm-box">
+          <span><strong id="bpmVal" style="color:#fff;">112</strong> BPM</span>
+          <input type="range" id="bpm" min="70" max="155" value="112" style="width:95px; accent-color:#7ce8d6;" />
+        </div>
+      </div>
+
+      <div class="presets">
+        <button class="btn" data-preset="bossa" type="button">Bossa</button>
+        <button class="btn" data-preset="lofi" type="button">Lo-Fi</button>
+        <button class="btn" data-preset="poly" type="button">Polirritmo 5/7</button>
+        <button class="btn" data-preset="minimal" type="button">Minimal</button>
+      </div>
+
+      <div id="tracksWrap" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('wheel');
+      const ctx = canvas.getContext('2d');
+      const tracksWrap = document.getElementById('tracksWrap');
+      const btnPlay = document.getElementById('btnPlay');
+      const bpmSlider = document.getElementById('bpm');
+      const bpmVal = document.getElementById('bpmVal');
+
+      // Euclidean rhythm generator (Bjorklund distribution)
+      function euclidean(steps, pulses) {
+        const p = Math.max(0, Math.min(steps, pulses));
+        const pattern = [];
+        let bucket = 0;
+        for (let i = 0; i < steps; i++) {
+          bucket += p;
+          if (bucket >= steps) {
+            bucket -= steps;
+            pattern.push(1);
+          } else {
+            pattern.push(0);
+          }
+        }
+        return pattern;
+      }
+
+      const tracks = [
+        { name: 'Bombo', color: '#ff7c9c', radius: 175, steps: 16, pulses: 4, voice: 'kick', flash: 0, lastStep: -1 },
+        { name: 'Aro / Caja', color: '#ffd485', radius: 136, steps: 16, pulses: 5, voice: 'snare', flash: 0, lastStep: -1 },
+        { name: 'Hi-Hat', color: '#7ce8d6', radius: 98, steps: 12, pulses: 7, voice: 'hat', flash: 0, lastStep: -1 },
+        { name: 'Campana', color: '#b49cff', radius: 60, steps: 8, pulses: 3, voice: 'bell', flash: 0, lastStep: -1 },
+      ];
+
+      const PRESETS = {
+        bossa:   [[16, 5], [16, 3], [16, 11], [8, 3]],
+        lofi:    [[16, 4], [16, 2], [16, 7],  [12, 5]],
+        poly:    [[10, 4], [14, 5], [12, 7],  [7, 3]],
+        minimal: [[16, 4], [16, 6], [16, 9],  [16, 3]],
+      };
+
+      let playing = false;
+      let bpm = 112;
+      let cyclePos = 0; // 0..1 per bar
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function triggerVoice(voice) {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        if (voice === 'kick') {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+          g.gain.setValueAtTime(0.32, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.25);
+        } else if (voice === 'snare') {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.08);
+          g.gain.setValueAtTime(0.16, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.13);
+        } else if (voice === 'hat') {
+          const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.04, audioCtx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass'; hp.frequency.value = 6500;
+          const g = audioCtx.createGain();
+          g.gain.value = 0.09;
+          src.connect(hp); hp.connect(g); g.connect(audioCtx.destination);
+          src.start(now);
+        } else {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(783.99, now);
+          g.gain.setValueAtTime(0.1, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.36);
+        }
+      }
+
+      function renderControls() {
+        tracksWrap.innerHTML = '';
+        tracks.forEach((tr) => {
+          const el = document.createElement('div');
+          el.className = 'track';
+          el.innerHTML = `
+            <div class="track-head">
+              <span style="color:${tr.color};">● ${tr.name}</span>
+              <span style="color:var(--muted); font-size:11.5px;">E(${tr.pulses}, ${tr.steps})</span>
+            </div>
+            <div class="track-sliders">
+              <label>Pasos (n): ${tr.steps}
+                <input type="range" min="4" max="16" value="${tr.steps}" style="accent-color:${tr.color};" data-kind="steps" />
+              </label>
+              <label>Golpes (k): ${tr.pulses}
+                <input type="range" min="0" max="${tr.steps}" value="${tr.pulses}" style="accent-color:${tr.color};" data-kind="pulses" />
+              </label>
+            </div>
+          `;
+          el.querySelector('[data-kind="steps"]').addEventListener('input', (e) => {
+            tr.steps = Number(e.target.value);
+            if (tr.pulses > tr.steps) tr.pulses = tr.steps;
+            renderControls();
+          });
+          el.querySelector('[data-kind="pulses"]').addEventListener('input', (e) => {
+            tr.pulses = Number(e.target.value);
+            renderControls();
+          });
+          tracksWrap.appendChild(el);
+        });
+      }
+
+      btnPlay.addEventListener('click', () => {
+        playing = !playing;
+        btnPlay.textContent = playing ? '⏸ Pausa' : '▶ Play';
+        if (playing) ensureAudio();
+      });
+
+      bpmSlider.addEventListener('input', () => {
+        bpm = Number(bpmSlider.value);
+        bpmVal.textContent = String(bpm);
+      });
+
+      document.querySelectorAll('[data-preset]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const p = PRESETS[b.dataset.preset];
+          p.forEach(([s, k], i) => {
+            tracks[i].steps = s;
+            tracks[i].pulses = k;
+          });
+          renderControls();
+        });
+      });
+
+      let lastTime = 0;
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) * 0.001 || 0.016);
+        lastTime = now;
+
+        if (playing) {
+          const barsPerSec = bpm / 240; // 4 beats per bar
+          cyclePos = (cyclePos + dt * barsPerSec) % 1;
+
+          for (const tr of tracks) {
+            const stepIdx = Math.floor(cyclePos * tr.steps);
+            if (stepIdx !== tr.lastStep) {
+              tr.lastStep = stepIdx;
+              const pat = euclidean(tr.steps, tr.pulses);
+              if (pat[stepIdx] === 1) {
+                triggerVoice(tr.voice);
+                tr.flash = 1;
+              }
+            }
+          }
+        }
+
+        // Draw circular Euclidean polygons
+        const cx = canvas.width * 0.5;
+        const cy = canvas.height * 0.5;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Sweeping playhead arm
+        const armAng = cyclePos * Math.PI * 2 - Math.PI / 2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(armAng) * 195, cy + Math.sin(armAng) * 195);
+        ctx.stroke();
+
+        for (const tr of tracks) {
+          tr.flash = Math.max(0, tr.flash - dt * 4.5);
+          const pat = euclidean(tr.steps, tr.pulses);
+
+          // Ring guide
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, tr.radius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Inscribed polygon connecting active hits
+          const hitPts = [];
+          for (let i = 0; i < tr.steps; i++) {
+            const ang = (i / tr.steps) * Math.PI * 2 - Math.PI / 2;
+            const px = cx + Math.cos(ang) * tr.radius;
+            const py = cy + Math.sin(ang) * tr.radius;
+            if (pat[i] === 1) hitPts.push({ x: px, y: py });
+          }
+
+          if (hitPts.length >= 2) {
+            ctx.save();
+            ctx.strokeStyle = tr.color;
+            ctx.globalAlpha = 0.35 + tr.flash * 0.55;
+            ctx.lineWidth = 1.8 + tr.flash * 1.4;
+            ctx.beginPath();
+            hitPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Step nodes
+          for (let i = 0; i < tr.steps; i++) {
+            const ang = (i / tr.steps) * Math.PI * 2 - Math.PI / 2;
+            const px = cx + Math.cos(ang) * tr.radius;
+            const py = cy + Math.sin(ang) * tr.radius;
+            const active = pat[i] === 1;
+            const isCur = playing && Math.floor(cyclePos * tr.steps) === i;
+
+            ctx.fillStyle = active ? tr.color : 'rgba(255, 255, 255, 0.16)';
+            ctx.beginPath();
+            ctx.arc(px, py, active ? (isCur ? 7.5 : 5.2) : 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      renderControls();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Piedras en el Estanque — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23081620'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%237ce8d6' stroke-width='2' stroke-opacity='0.45'/%3E%3Ccircle cx='32' cy='32' r='11' fill='none' stroke='%237ce8d6' stroke-width='2' stroke-opacity='0.8'/%3E%3Cellipse cx='32' cy='32' rx='6' ry='4' fill='%23ffd485'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --panel: rgba(8, 18, 28, 0.76);
+      --border: rgba(180, 224, 232, 0.16);
+      --border-hi: rgba(124, 232, 214, 0.48);
+      --text: #eef6ff;
+      --muted: rgba(204, 228, 238, 0.68);
+      --accent: #7ce8d6;
+      --gold: #ffd485;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #06131c;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas#pond {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: grab;
+    }
+
+    canvas#pond:active { cursor: grabbing; }
+
+    .back-home {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: border-color 0.2s, transform 0.2s, opacity 0.25s;
+    }
+
+    .back-home:hover {
+      border-color: var(--border-hi);
+      transform: translateY(-1px);
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: opacity 0.25s;
+    }
+
+    .brand {
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      padding-right: 4px;
+    }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+    }
+
+    .score-pill {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .score-pill strong {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.18s, background 0.18s, border-color 0.18s;
+    }
+
+    .btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn.active {
+      color: var(--accent);
+      background: rgba(124, 232, 214, 0.14);
+      border-color: rgba(124, 232, 214, 0.34);
+    }
+
+    .callout {
+      position: fixed;
+      top: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      z-index: 24;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(8, 22, 34, 0.85);
+      border: 1px solid rgba(255, 212, 133, 0.4);
+      color: var(--gold);
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .callout.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hint-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    body.zen .back-home,
+    body.zen .top-bar,
+    body.zen .hint-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .zen-exit {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      transition: opacity 0.25s, color 0.2s;
+    }
+
+    body.zen .zen-exit { opacity: 0.45; pointer-events: auto; }
+    body.zen .zen-exit:hover { opacity: 1; color: var(--text); }
+  </style>
+</head>
+<body>
+  <canvas id="pond"></canvas>
+
+  <a class="back-home" href="../../index.html" title="Volver al Salón del Rincón">← Salón</a>
+
+  <div class="top-bar" role="toolbar" aria-label="Controles de Piedras en el Estanque">
+    <div class="brand">🪨 Piedras en el Estanque</div>
+    <div class="divider"></div>
+    <div class="score-pill">Último: <strong id="lastSkips">0</strong></div>
+    <div class="score-pill">Récord: <strong id="bestSkips">0</strong></div>
+    <div class="divider"></div>
+    <button class="btn active" id="btnSound" type="button">♪ Sonido</button>
+    <button class="btn" id="btnZen" type="button" title="Modo Zen (Z)">◯ Zen</button>
+  </div>
+
+  <div class="callout" id="callout"></div>
+
+  <div class="hint-bar">
+    Arrastra hacia atrás desde cualquier punto y suelta para hacer rebotar una piedra sobre el agua · Z Modo Zen
+  </div>
+
+  <button class="zen-exit" id="btnExitZen" type="button">Salir de Modo Zen (Z)</button>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'antigravity_piedras_estanque_best';
+      const canvas = document.getElementById('pond');
+      const ctx = canvas.getContext('2d');
+
+      const lastSkipsEl = document.getElementById('lastSkips');
+      const bestSkipsEl = document.getElementById('bestSkips');
+      const calloutEl = document.getElementById('callout');
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let bestSkips = Number(localStorage.getItem(STORAGE_KEY) || 0);
+      bestSkipsEl.textContent = String(bestSkips);
+
+      let soundOn = true;
+      let audioCtx = null;
+      const PENTATONIC = [329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+
+      function playSkipSound(skipNum, sink = false) {
+        if (!soundOn) return;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+
+        if (sink) {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(95, now + 0.16);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(0.08, now + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        } else {
+          const freq = PENTATONIC[Math.min(PENTATONIC.length - 1, skipNum - 1)];
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq * 0.85, now);
+          osc.frequency.exponentialRampToValueAtTime(freq, now + 0.045);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(0.11, now + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.48);
+        }
+      }
+
+      let calloutTimer = null;
+      function showCallout(text) {
+        calloutEl.textContent = text;
+        calloutEl.classList.add('show');
+        clearTimeout(calloutTimer);
+        calloutTimer = setTimeout(() => calloutEl.classList.remove('show'), 2200);
+      }
+
+      // --- Pond Entities ---
+      let stones = [];
+      let ripples = [];
+      let pads = [];
+      let koi = [];
+
+      function initPond() {
+        pads = [];
+        for (let i = 0; i < 8; i++) {
+          pads.push({
+            x: W * (0.1 + Math.random() * 0.8),
+            y: H * (0.14 + Math.random() * 0.72),
+            r: 20 + Math.random() * 18,
+            rot: Math.random() * Math.PI * 2,
+            hasFlower: Math.random() < 0.38,
+          });
+        }
+
+        koi = [];
+        const colors = ['#ff8b66', '#ffd485', '#f5f8ff', '#ff7066'];
+        for (let i = 0; i < 6; i++) {
+          koi.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            angle: Math.random() * Math.PI * 2,
+            speed: 24 + Math.random() * 16,
+            size: 10 + Math.random() * 6,
+            color: colors[i % colors.length],
+            phase: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      // --- Drag Slingshot ---
+      let dragging = false;
+      let dragStart = { x: 0, y: 0 };
+      let dragCur = { x: 0, y: 0 };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        dragStart = { x: e.clientX, y: e.clientY };
+        dragCur = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        dragCur = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false;
+        const dx = dragStart.x - dragCur.x;
+        const dy = dragStart.y - dragCur.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 14) return;
+
+        const power = Math.min(dist, 220) * 3.1;
+        const ang = Math.atan2(dy, dx);
+        stones.push({
+          x: dragStart.x,
+          y: dragStart.y,
+          vx: Math.cos(ang) * power,
+          vy: Math.sin(ang) * power,
+          z: 18,
+          vz: 85,
+          skips: 0,
+          alive: true,
+        });
+      });
+
+      // --- Update & Render ---
+      let lastTime = 0;
+
+      function update(dt, t) {
+        // Update stones
+        for (let i = stones.length - 1; i >= 0; i--) {
+          const s = stones[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.vz -= 460 * dt;
+          s.z += s.vz * dt;
+
+          // Hit water surface
+          if (s.z <= 0) {
+            s.z = 0;
+            const speed = Math.hypot(s.vx, s.vy);
+
+            // Check lily pad collision
+            let hitPad = false;
+            for (const p of pads) {
+              if (Math.hypot(s.x - p.x, s.y - p.y) < p.r) {
+                hitPad = true;
+                break;
+              }
+            }
+
+            if (!hitPad && speed > 145) {
+              s.skips += 1;
+              s.vx *= 0.81;
+              s.vy *= 0.81;
+              s.vz = Math.min(185, speed * 0.31);
+              ripples.push({ x: s.x, y: s.y, r: 6, maxR: 70 + s.skips * 14, alpha: 0.78, color: '#7ce8d6' });
+              playSkipSound(s.skips, false);
+
+              // Gently nudge nearby koi
+              for (const f of koi) {
+                const d = Math.hypot(f.x - s.x, f.y - s.y);
+                if (d < 130) {
+                  f.angle = Math.atan2(f.y - s.y, f.x - s.x);
+                  f.speed = 64;
+                }
+              }
+            } else {
+              // Stone sinks
+              ripples.push({ x: s.x, y: s.y, r: 5, maxR: 54, alpha: 0.55, color: '#ffd485' });
+              playSkipSound(s.skips, true);
+              lastSkipsEl.textContent = String(s.skips);
+              if (s.skips > bestSkips) {
+                bestSkips = s.skips;
+                bestSkipsEl.textContent = String(bestSkips);
+                try { localStorage.setItem(STORAGE_KEY, String(bestSkips)); } catch (_) {}
+                showCallout(`¡Nuevo récord: ${bestSkips} saltos! ✦`);
+              } else if (s.skips >= 5) {
+                showCallout(`¡${s.skips} saltos sobre el agua!`);
+              }
+              stones.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (s.x < -40 || s.x > W + 40 || s.y < -40 || s.y > H + 40) {
+            if (s.skips > 0) {
+              lastSkipsEl.textContent = String(s.skips);
+              if (s.skips > bestSkips) {
+                bestSkips = s.skips;
+                bestSkipsEl.textContent = String(bestSkips);
+                try { localStorage.setItem(STORAGE_KEY, String(bestSkips)); } catch (_) {}
+              }
+            }
+            stones.splice(i, 1);
+          }
+        }
+
+        // Update ripples
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          r.r += dt * 62;
+          r.alpha = Math.max(0, (1 - r.r / r.maxR) * 0.75);
+          if (r.r >= r.maxR) ripples.splice(i, 1);
+        }
+
+        // Update koi fish
+        for (const f of koi) {
+          f.speed += (28 - f.speed) * dt * 1.2;
+          f.angle += Math.sin(t * 0.8 + f.phase) * dt * 0.45;
+          f.x += Math.cos(f.angle) * f.speed * dt;
+          f.y += Math.sin(f.angle) * f.speed * dt;
+          if (f.x < -30) f.x = W + 30;
+          if (f.x > W + 30) f.x = -30;
+          if (f.y < -30) f.y = H + 30;
+          if (f.y > H + 30) f.y = -30;
+        }
+      }
+
+      function draw(t) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Deep pond water
+        const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+        bg.addColorStop(0, '#0d2636');
+        bg.addColorStop(0.6, '#081924');
+        bg.addColorStop(1, '#040e16');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Underwater Koi
+        for (const f of koi) {
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.angle);
+          ctx.globalAlpha = 0.48;
+          ctx.fillStyle = f.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, f.size * 1.4, f.size * 0.48, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Wiggling tail
+          const wag = Math.sin(t * 7 + f.phase) * 4;
+          ctx.beginPath();
+          ctx.moveTo(-f.size * 1.2, 0);
+          ctx.lineTo(-f.size * 2.1, -f.size * 0.45 + wag);
+          ctx.lineTo(-f.size * 2.1, f.size * 0.45 + wag);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Ripples
+        for (const r of ripples) {
+          ctx.save();
+          ctx.strokeStyle = r.color;
+          ctx.globalAlpha = r.alpha;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Lily pads
+        for (const p of pads) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot + Math.sin(t * 0.5 + p.x) * 0.04);
+          ctx.fillStyle = 'rgba(28, 86, 74, 0.78)';
+          ctx.strokeStyle = 'rgba(124, 232, 214, 0.25)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, p.r, 0.25, Math.PI * 2 - 0.25);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          if (p.hasFlower) {
+            ctx.fillStyle = '#ffd4dc';
+            for (let k = 0; k < 6; k++) {
+              ctx.rotate(Math.PI / 3);
+              ctx.beginPath();
+              ctx.ellipse(6, 0, 5, 2.4, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = '#ffd485';
+            ctx.beginPath();
+            ctx.arc(0, 0, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Slingshot aim line
+        if (dragging) {
+          const dx = dragStart.x - dragCur.x;
+          const dy = dragStart.y - dragCur.y;
+          ctx.save();
+          ctx.setLineDash([5, 6]);
+          ctx.strokeStyle = 'rgba(255, 212, 133, 0.75)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(dragStart.x, dragStart.y);
+          ctx.lineTo(dragStart.x + dx * 0.85, dragStart.y + dy * 0.85);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffd485';
+          ctx.beginPath();
+          ctx.arc(dragStart.x, dragStart.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Flying stones
+        for (const s of stones) {
+          // Shadow on water
+          ctx.fillStyle = 'rgba(0, 6, 12, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(s.x, s.y + 4, 6, 3.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Stone itself elevated by z
+          const scale = 1 + s.z * 0.008;
+          ctx.fillStyle = '#e4e8f0';
+          ctx.strokeStyle = '#ffd485';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(s.x, s.y - s.z * 0.55, 6.5 * scale, 4.2 * scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      function loop(now) {
+        const t = now * 0.001;
+        const dt = Math.min(0.05, (now - lastTime) * 0.001 || 0.016);
+        lastTime = now;
+        update(dt, t);
+        draw(t);
+        requestAnimationFrame(loop);
+      }
+
+      // Controls
+      const btnSound = document.getElementById('btnSound');
+      const btnZen = document.getElementById('btnZen');
+      const btnExitZen = document.getElementById('btnExitZen');
+
+      btnSound.addEventListener('click', () => {
+        soundOn = !soundOn;
+        btnSound.classList.toggle('active', soundOn);
+      });
+
+      function toggleZen() { document.body.classList.toggle('zen'); }
+      btnZen.addEventListener('click', toggleZen);
+      btnExitZen.addEventListener('click', toggleZen);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key.toLowerCase() === 'z') toggleZen();
+        else if (e.key === 'Escape' && document.body.classList.contains('zen')) toggleZen();
+      });
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      initPond();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

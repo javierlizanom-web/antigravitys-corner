@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio de Chladni — El Rincón de Antigravity</title>
+  <style>
+    :root {
+      --bg: #0f0e0c;
+      --bg-panel: #171512;
+      --border: rgba(216, 184, 120, 0.2);
+      --border-strong: rgba(216, 184, 120, 0.45);
+      --brass: #d8b878;
+      --brass-bright: #f2d9a2;
+      --text: #efe9dc;
+      --muted: #a69c89;
+      --sand: #f4ead2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 25% 20%, rgba(216, 184, 120, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(164, 118, 62, 0.08), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 18px 36px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1060px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .back {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .back:hover {
+      color: var(--brass-bright);
+      border-color: var(--border-strong);
+      background: rgba(216, 184, 120, 0.08);
+    }
+
+    .title-block {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 600;
+      font-size: clamp(22px, 3vw, 28px);
+      letter-spacing: 0.02em;
+      color: var(--brass-bright);
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    main {
+      width: 100%;
+      max-width: 1060px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stage-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 620px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      cursor: crosshair;
+      touch-action: none;
+      display: block;
+    }
+
+    .plate-caption {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .plate-caption strong {
+      color: var(--brass);
+      font-weight: 600;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--brass);
+      border-bottom: 1px solid rgba(216, 184, 120, 0.14);
+      padding-bottom: 5px;
+    }
+
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .control-head span.val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--brass-bright);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--brass);
+      cursor: pointer;
+    }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn, .seg-btn, .preset-btn {
+      background: rgba(216, 184, 120, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .btn:hover, .seg-btn:hover, .preset-btn:hover {
+      border-color: var(--border-strong);
+      background: rgba(216, 184, 120, 0.14);
+      color: var(--brass-bright);
+    }
+
+    .seg-btn.active {
+      background: rgba(216, 184, 120, 0.22);
+      border-color: var(--brass);
+      color: var(--brass-bright);
+      font-weight: 600;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .preset-btn {
+      text-align: left;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .preset-btn small {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn.primary {
+      grid-column: span 2;
+      background: rgba(216, 184, 120, 0.18);
+      border-color: var(--brass);
+      color: var(--brass-bright);
+      font-weight: 600;
+    }
+
+    .btn.audio-on {
+      background: rgba(124, 232, 214, 0.16);
+      border-color: rgba(124, 232, 214, 0.55);
+      color: #a9f5e8;
+    }
+
+    .hint {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(216, 184, 120, 0.1);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-block">
+      <h1>Laboratorio de Chladni</h1>
+      <span class="subtitle">Cimática · Ondas estacionarias sobre placa de latón</span>
+    </div>
+    <a class="back" href="../../index.html">← Volver al Rincón</a>
+  </header>
+
+  <main>
+    <section class="stage-card">
+      <div class="canvas-wrap">
+        <canvas id="plate" width="760" height="760"></canvas>
+      </div>
+      <div class="plate-caption">
+        <span id="eq-label">Z(x,y) = cos(2πx)cos(5πy) − cos(5πx)cos(2πy)</span>
+        <span>Resonancia: <strong id="freq-label">412 Hz</strong></span>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-section">
+        <div class="section-label">Geometría y Armónicos</div>
+        <div class="seg-row">
+          <button class="seg-btn active" id="shape-square" type="button">Placa Cuadrada</button>
+          <button class="seg-btn" id="shape-circle" type="button">Placa Circular</button>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span>Modo armónico n</span>
+            <span class="val" id="val-n">2</span>
+          </div>
+          <input id="slider-n" type="range" min="1" max="9" step="1" value="2" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span>Modo armónico m</span>
+            <span class="val" id="val-m">5</span>
+          </div>
+          <input id="slider-m" type="range" min="1" max="9" step="1" value="5" />
+        </div>
+
+        <div class="seg-row">
+          <button class="seg-btn" id="sym-plus" type="button">Simetría (+)</button>
+          <button class="seg-btn active" id="sym-minus" type="button">Antisimetría (−)</button>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span>Energía del arco</span>
+            <span class="val" id="val-energy">80%</span>
+          </div>
+          <input id="slider-energy" type="range" min="15" max="100" step="5" value="80" />
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">Figuras Clásicas</div>
+        <div class="presets">
+          <button class="preset-btn" data-shape="square" data-n="1" data-m="3" data-sym="1" type="button">
+            Cruz de Latón <small>Cuadrada · 1,3 (+)</small>
+          </button>
+          <button class="preset-btn" data-shape="square" data-n="2" data-m="5" data-sym="-1" type="button">
+            Flor de Loto <small>Cuadrada · 2,5 (−)</small>
+          </button>
+          <button class="preset-btn" data-shape="square" data-n="3" data-m="7" data-sym="1" type="button">
+            Mandala Nodal <small>Cuadrada · 3,7 (+)</small>
+          </button>
+          <button class="preset-btn" data-shape="square" data-n="4" data-m="6" data-sym="-1" type="button">
+            Estrella de Cristal <small>Cuadrada · 4,6 (−)</small>
+          </button>
+          <button class="preset-btn" data-shape="circle" data-n="4" data-m="5" data-sym="1" type="button">
+            Rosetón Polar <small>Circular · 4,5 (+)</small>
+          </button>
+          <button class="preset-btn" data-shape="circle" data-n="5" data-m="8" data-sym="-1" type="button">
+            Galaxia Acústica <small>Circular · 5,8 (−)</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">Mesa de Laboratorio</div>
+        <div class="actions">
+          <button class="btn" id="btn-scatter" type="button">✨ Esparcir arena</button>
+          <button class="btn" id="btn-audio" type="button">🎻 Arco: Off</button>
+          <button class="btn primary" id="btn-save" type="button">Guardar lámina PNG</button>
+        </div>
+      </div>
+
+      <p class="hint">
+        La arena fina salta donde la placa vibra y solo encuentra reposo sobre las <strong>líneas nodales</strong> (donde el sonido se anula). Arrastra sobre la placa para agitar granos o pulsa «Esparcir arena».
+      </p>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('plate');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const HALF = W / 2;
+      const PAD = 38;
+      const PLATE_SIZE = W - PAD * 2;
+      const PLATE_R = PLATE_SIZE / 2;
+
+      const state = {
+        shape: 'square',
+        n: 2,
+        m: 5,
+        sym: -1,
+        energy: 0.8,
+        audioOn: false,
+        bowBoost: 0
+      };
+
+      // Partículas de arena fina (cuarzo / marfil)
+      const COUNT = 8800;
+      const px = new Float32Array(COUNT);
+      const py = new Float32Array(COUNT);
+      const pSize = new Float32Array(COUNT);
+      const pShade = new Uint8Array(COUNT);
+
+      function randomPointInPlate(i) {
+        if (state.shape === 'circle') {
+          const r = Math.sqrt(Math.random()) * 0.985;
+          const a = Math.random() * Math.PI * 2;
+          px[i] = Math.cos(a) * r;
+          py[i] = Math.sin(a) * r;
+        } else {
+          px[i] = (Math.random() * 2 - 1) * 0.985;
+          py[i] = (Math.random() * 2 - 1) * 0.985;
+        }
+      }
+
+      function initSand() {
+        for (let i = 0; i < COUNT; i++) {
+          randomPointInPlate(i);
+          pSize[i] = 1.05 + Math.random() * 1.15;
+          pShade[i] = Math.floor(Math.random() * 3);
+        }
+      }
+
+      // Función de onda estacionaria Chladni Z(x, y) en [-1, 1]
+      const PI = Math.PI;
+      function chladni(x, y) {
+        if (state.shape === 'square') {
+          const n = state.n;
+          const m = state.m;
+          const t1 = Math.cos(n * PI * x) * Math.cos(m * PI * y);
+          const t2 = Math.cos(m * PI * x) * Math.cos(n * PI * y);
+          return (t1 + state.sym * t2) * 0.5;
+        } else {
+          // Modo circular: anillos radiales (n) + diámetros nodales (m)
+          const r = Math.hypot(x, y);
+          const theta = Math.atan2(y, x);
+          const n = state.n;
+          const m = state.m;
+          const radial = Math.cos(n * PI * r);
+          const angular = state.sym > 0 ? Math.cos(m * theta) : Math.sin(m * theta);
+          const harmonic = 0.35 * Math.cos((n + 1) * PI * r) * Math.cos((m - 1) * theta);
+          return (radial * angular + harmonic) * 0.78;
+        }
+      }
+
+      // Frecuencia acústica estimada (Hz) para mostrar y sintetizar
+      function calcFreq() {
+        const base = 138;
+        const f = base + (state.n * state.n + state.m * state.m) * 9.2 + (state.sym > 0 ? 18 : 0);
+        return Math.round(Math.min(920, Math.max(165, f)));
+      }
+
+      // Web Audio API: tono resonante suave tipo arco de violín sobre latón
+      let audioCtx = null;
+      let osc1 = null;
+      let osc2 = null;
+      let masterGain = null;
+
+      function ensureAudio() {
+        if (audioCtx) return;
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return;
+        audioCtx = new AudioCtor();
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 1400;
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.0001;
+
+        osc1 = audioCtx.createOscillator();
+        osc1.type = 'sine';
+
+        osc2 = audioCtx.createOscillator();
+        osc2.type = 'triangle';
+
+        const g2 = audioCtx.createGain();
+        g2.gain.value = 0.14;
+
+        osc1.connect(filter);
+        osc2.connect(g2);
+        g2.connect(filter);
+        filter.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+
+        osc1.start();
+        osc2.start();
+      }
+
+      function syncAudio() {
+        if (!audioCtx || !masterGain) return;
+        const now = audioCtx.currentTime;
+        const freq = calcFreq();
+        osc1.frequency.setTargetAtTime(freq, now, 0.06);
+        osc2.frequency.setTargetAtTime(freq * 2.003, now, 0.06);
+        const targetGain = state.audioOn ? (0.045 * state.energy + state.bowBoost * 0.03) : 0.0001;
+        masterGain.gain.setTargetAtTime(targetGain, now, 0.08);
+      }
+
+      // Interacción táctil / ratón: agitar arena en la zona tocada
+      let pointerDown = false;
+      let pointerX = 0;
+      let pointerY = 0;
+
+      function updatePointer(e) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = ((e.clientX - rect.left) / rect.width) * W;
+        const cy = ((e.clientY - rect.top) / rect.height) * H;
+        pointerX = (cx - HALF) / PLATE_R;
+        pointerY = (cy - HALF) / PLATE_R;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        pointerDown = true;
+        updatePointer(e);
+        state.bowBoost = 0.6;
+        syncAudio();
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!pointerDown) return;
+        updatePointer(e);
+        state.bowBoost = Math.min(1, state.bowBoost + 0.12);
+      });
+
+      window.addEventListener('pointerup', () => {
+        pointerDown = false;
+      });
+
+      // Dibujo del fondo de la placa (latón oscuro cepillado)
+      const plateBg = document.createElement('canvas');
+      plateBg.width = W;
+      plateBg.height = H;
+      const bgCtx = plateBg.getContext('2d');
+
+      function renderPlateBackdrop() {
+        bgCtx.clearRect(0, 0, W, H);
+        bgCtx.fillStyle = '#12100d';
+        bgCtx.fillRect(0, 0, W, H);
+
+        // Sombra bajo la placa
+        bgCtx.save();
+        bgCtx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+        bgCtx.shadowBlur = 32;
+        bgCtx.shadowOffsetY = 12;
+
+        const grad = bgCtx.createRadialGradient(
+          HALF - 90, HALF - 90, 30,
+          HALF, HALF, PLATE_R * 1.25
+        );
+        grad.addColorStop(0, '#2a241c');
+        grad.addColorStop(0.55, '#1b1712');
+        grad.addColorStop(1, '#120f0c');
+
+        bgCtx.fillStyle = grad;
+        bgCtx.beginPath();
+        if (state.shape === 'circle') {
+          bgCtx.arc(HALF, HALF, PLATE_R, 0, PI * 2);
+        } else {
+          bgCtx.roundRect(PAD, PAD, PLATE_SIZE, PLATE_SIZE, 10);
+        }
+        bgCtx.fill();
+        bgCtx.restore();
+
+        // Bisel metálico de latón
+        bgCtx.save();
+        bgCtx.strokeStyle = 'rgba(216, 184, 120, 0.45)';
+        bgCtx.lineWidth = 2;
+        bgCtx.beginPath();
+        if (state.shape === 'circle') {
+          bgCtx.arc(HALF, HALF, PLATE_R, 0, PI * 2);
+        } else {
+          bgCtx.roundRect(PAD, PAD, PLATE_SIZE, PLATE_SIZE, 10);
+        }
+        bgCtx.stroke();
+
+        // Suave retícula grabada
+        bgCtx.strokeStyle = 'rgba(216, 184, 120, 0.05)';
+        bgCtx.lineWidth = 1;
+        bgCtx.beginPath();
+        bgCtx.moveTo(HALF, PAD + 14);
+        bgCtx.lineTo(HALF, W - PAD - 14);
+        bgCtx.moveTo(PAD + 14, HALF);
+        bgCtx.lineTo(W - PAD - 14, HALF);
+        bgCtx.stroke();
+
+        // Tornillo central de latón que sujeta la placa
+        const screw = bgCtx.createRadialGradient(HALF - 3, HALF - 3, 1, HALF, HALF, 11);
+        screw.addColorStop(0, '#f3dba4');
+        screw.addColorStop(0.6, '#b38b47');
+        screw.addColorStop(1, '#58411d');
+        bgCtx.fillStyle = screw;
+        bgCtx.beginPath();
+        bgCtx.arc(HALF, HALF, 9.5, 0, PI * 2);
+        bgCtx.fill();
+        bgCtx.strokeStyle = 'rgba(0,0,0,0.45)';
+        bgCtx.lineWidth = 1.4;
+        bgCtx.beginPath();
+        bgCtx.moveTo(HALF - 5.5, HALF - 2);
+        bgCtx.lineTo(HALF + 5.5, HALF + 2);
+        bgCtx.stroke();
+        bgCtx.restore();
+      }
+
+      const SAND_COLORS = [
+        'rgba(246, 236, 211, 0.88)',
+        'rgba(232, 211, 168, 0.82)',
+        'rgba(216, 184, 120, 0.78)'
+      ];
+
+      function step() {
+        const amp = (0.022 + state.energy * 0.048) * (1 + state.bowBoost * 0.8);
+        state.bowBoost *= 0.94;
+
+        for (let i = 0; i < COUNT; i++) {
+          let x = px[i];
+          let y = py[i];
+
+          const z = Math.abs(chladni(x, y));
+          // Los granos en antinodos (|z| alto) saltan con fuerza; en nodos (|z|≈0) descansan
+          const jitter = z * amp + 0.00055 * state.energy;
+          x += (Math.random() - 0.5) * jitter;
+          y += (Math.random() - 0.5) * jitter;
+
+          // Si el usuario arrastra el cursor, agita los granos cercanos
+          if (pointerDown) {
+            const dx = x - pointerX;
+            const dy = y - pointerY;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 0.045) {
+              const push = (0.045 - d2) * 1.4;
+              x += (Math.random() - 0.5) * push + dx * 0.08;
+              y += (Math.random() - 0.5) * push + dy * 0.08;
+            }
+          }
+
+          // Mantener dentro de los límites de la placa
+          if (state.shape === 'circle') {
+            const r = Math.hypot(x, y);
+            if (r > 0.985) {
+              const s = (0.96 + Math.random() * 0.02) / r;
+              x *= s;
+              y *= s;
+            }
+          } else {
+            if (x < -0.985 || x > 0.985 || y < -0.985 || y > 0.985) {
+              x = Math.max(-0.98, Math.min(0.98, x));
+              y = Math.max(-0.98, Math.min(0.98, y));
+            }
+          }
+
+          px[i] = x;
+          py[i] = y;
+        }
+      }
+
+      function draw() {
+        ctx.drawImage(plateBg, 0, 0);
+
+        for (let shade = 0; shade < 3; shade++) {
+          ctx.fillStyle = SAND_COLORS[shade];
+          for (let i = 0; i < COUNT; i++) {
+            if (pShade[i] !== shade) continue;
+            const sx = HALF + px[i] * PLATE_R;
+            const sy = HALF + py[i] * PLATE_R;
+            const s = pSize[i];
+            ctx.fillRect(sx, sy, s, s);
+          }
+        }
+      }
+
+      function loop() {
+        step();
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // Controles de UI
+      const sliderN = document.getElementById('slider-n');
+      const sliderM = document.getElementById('slider-m');
+      const sliderEnergy = document.getElementById('slider-energy');
+      const valN = document.getElementById('val-n');
+      const valM = document.getElementById('val-m');
+      const valEnergy = document.getElementById('val-energy');
+      const eqLabel = document.getElementById('eq-label');
+      const freqLabel = document.getElementById('freq-label');
+      const btnSquare = document.getElementById('shape-square');
+      const btnCircle = document.getElementById('shape-circle');
+      const btnPlus = document.getElementById('sym-plus');
+      const btnMinus = document.getElementById('sym-minus');
+      const btnAudio = document.getElementById('btn-audio');
+
+      function updateReadout() {
+        valN.textContent = state.n;
+        valM.textContent = state.m;
+        valEnergy.textContent = Math.round(state.energy * 100) + '%';
+        sliderN.value = state.n;
+        sliderM.value = state.m;
+
+        btnSquare.classList.toggle('active', state.shape === 'square');
+        btnCircle.classList.toggle('active', state.shape === 'circle');
+        btnPlus.classList.toggle('active', state.sym > 0);
+        btnMinus.classList.toggle('active', state.sym < 0);
+
+        const sign = state.sym > 0 ? '+' : '−';
+        if (state.shape === 'square') {
+          eqLabel.textContent = `Z(x,y) = cos(${state.n}πx)cos(${state.m}πy) ${sign} cos(${state.m}πx)cos(${state.n}πy)`;
+        } else {
+          const fn = state.sym > 0 ? 'cos' : 'sin';
+          eqLabel.textContent = `Z(r,θ) = cos(${state.n}πr)·${fn}(${state.m}θ)`;
+        }
+        freqLabel.textContent = calcFreq() + ' Hz';
+        syncAudio();
+      }
+
+      function gentleKick() {
+        for (let i = 0; i < COUNT; i++) {
+          px[i] += (Math.random() - 0.5) * 0.08;
+          py[i] += (Math.random() - 0.5) * 0.08;
+        }
+      }
+
+      sliderN.addEventListener('input', () => {
+        state.n = Number(sliderN.value);
+        gentleKick();
+        updateReadout();
+      });
+
+      sliderM.addEventListener('input', () => {
+        state.m = Number(sliderM.value);
+        gentleKick();
+        updateReadout();
+      });
+
+      sliderEnergy.addEventListener('input', () => {
+        state.energy = Number(sliderEnergy.value) / 100;
+        updateReadout();
+      });
+
+      btnSquare.addEventListener('click', () => {
+        if (state.shape === 'square') return;
+        state.shape = 'square';
+        renderPlateBackdrop();
+        initSand();
+        updateReadout();
+      });
+
+      btnCircle.addEventListener('click', () => {
+        if (state.shape === 'circle') return;
+        state.shape = 'circle';
+        renderPlateBackdrop();
+        initSand();
+        updateReadout();
+      });
+
+      btnPlus.addEventListener('click', () => {
+        state.sym = 1;
+        gentleKick();
+        updateReadout();
+      });
+
+      btnMinus.addEventListener('click', () => {
+        state.sym = -1;
+        gentleKick();
+        updateReadout();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const newShape = btn.dataset.shape;
+          const shapeChanged = newShape !== state.shape;
+          state.shape = newShape;
+          state.n = Number(btn.dataset.n);
+          state.m = Number(btn.dataset.m);
+          state.sym = Number(btn.dataset.sym);
+          if (shapeChanged) renderPlateBackdrop();
+          initSand();
+          updateReadout();
+        });
+      });
+
+      document.getElementById('btn-scatter').addEventListener('click', () => {
+        initSand();
+        state.bowBoost = 0.5;
+      });
+
+      btnAudio.addEventListener('click', () => {
+        ensureAudio();
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        state.audioOn = !state.audioOn;
+        btnAudio.textContent = state.audioOn ? '🎻 Arco: On' : '🎻 Arco: Off';
+        btnAudio.classList.toggle('audio-on', state.audioOn);
+        syncAudio();
+      });
+
+      document.getElementById('btn-save').addEventListener('click', () => {
+        const link = document.createElement('a');
+        link.download = `chladni-${state.shape}-${state.n}-${state.m}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+
+      renderPlateBackdrop();
+      initSand();
+      updateReadout();
+      loop();
+    })();
+  </script>
+</body>
+</html>

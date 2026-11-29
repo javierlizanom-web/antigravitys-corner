@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telégrafo Morse — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231b1713'/%3E%3Ccircle cx='20' cy='32' r='6' fill='%23f2b650'/%3E%3Crect x='32' y='27' width='20' height='10' rx='5' fill='%23f2b650'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #171411;
+      --panel: #221d18;
+      --border: rgba(242, 182, 80, 0.24);
+      --brass: #f2b650;
+      --brass-dim: rgba(242, 182, 80, 0.16);
+      --text: #f5ebd9;
+      --muted: rgba(245, 235, 217, 0.62);
+      --lamp-off: #3a2d1b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(242, 182, 80, 0.1), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 48px;
+    }
+
+    .back-home {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12.5px;
+    }
+
+    .back-home:hover { border-color: var(--brass); color: var(--brass); }
+
+    .chassis {
+      width: min(720px, 100%);
+      margin-top: 28px;
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+
+    .header h1 {
+      font-size: 20px;
+      color: var(--brass);
+      letter-spacing: 0.04em;
+    }
+
+    .header p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .lamp {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--lamp-off);
+      border: 2px solid rgba(242, 182, 80, 0.45);
+      box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.6);
+      transition: background 0.04s, box-shadow 0.04s;
+      flex-shrink: 0;
+    }
+
+    .lamp.on {
+      background: #ffdf8c;
+      box-shadow: 0 0 24px #f2b650, 0 0 8px #ffffff;
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    textarea, .morse-out {
+      width: 100%;
+      background: #120f0c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      padding: 12px 14px;
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    textarea:focus { border-color: var(--brass); }
+
+    .morse-out {
+      min-height: 54px;
+      color: var(--brass);
+      letter-spacing: 0.14em;
+      word-break: break-word;
+      line-height: 1.6;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(242, 182, 80, 0.08);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn:hover { background: var(--brass-dim); border-color: var(--brass); }
+    .btn.primary { background: var(--brass); color: #1b150e; font-weight: 700; border-color: var(--brass); }
+    .btn.primary:hover { filter: brightness(1.08); }
+
+    .wpm-wrap {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input[type="range"] { accent-color: var(--brass); cursor: pointer; }
+
+    .key-section {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .telegraph-key {
+      width: 220px;
+      height: 76px;
+      border-radius: 999px;
+      border: 2px solid var(--brass);
+      background: radial-gradient(circle at 50% 30%, #3d3122, #1f1912);
+      color: var(--brass);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #0d0a08, 0 12px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.04s, box-shadow 0.04s;
+      user-select: none;
+    }
+
+    .telegraph-key.pressed {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #0d0a08, 0 0 20px rgba(242, 182, 80, 0.35);
+      background: radial-gradient(circle at 50% 40%, #524029, #261e14);
+    }
+
+    .decoded-box {
+      width: 100%;
+      background: #120f0c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .decoded-text {
+      color: #8ce8b8;
+      letter-spacing: 0.08em;
+      word-break: break-all;
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <a class="back-home" href="../../index.html">← Salón</a>
+
+  <main class="chassis">
+    <div class="header">
+      <div>
+        <h1>📡 ESTACIÓN DE TELÉGRAFO MORSE</h1>
+        <p>Transmisor acústico y manipulador decodificador en vivo · 680 Hz</p>
+      </div>
+      <div class="lamp" id="lamp" title="Luz piloto de señal"></div>
+    </div>
+
+    <div>
+      <label for="txtIn">Mensaje a transmitir</label>
+      <textarea id="txtIn" placeholder="Escribe aquí (ej: HOLA DESDE CALA BRISA)...">CALA BRISA</textarea>
+    </div>
+
+    <div>
+      <label>Código Morse</label>
+      <div class="morse-out" id="morseOut"></div>
+    </div>
+
+    <div class="row">
+      <button class="btn primary" id="btnPlay" type="button">▶ Transmitir</button>
+      <button class="btn" id="btnStop" type="button">■ Detener</button>
+      <button class="btn" data-preset="SOS" type="button">SOS</button>
+      <button class="btn" data-preset="HOLA MUNDO" type="button">HOLA</button>
+      <button class="btn" data-preset="ORBITA CERO" type="button">ORBITA</button>
+      <div class="wpm-wrap">
+        <span>Velocidad: <strong id="wpmVal" style="color:var(--brass);">15</strong> WPM</span>
+        <input type="range" id="wpm" min="8" max="26" value="15" />
+      </div>
+    </div>
+
+    <section class="key-section">
+      <label style="margin:0;">Manipulador manual (pulsa el botón o la tecla Espacio)</label>
+      <button class="telegraph-key" id="keyBtn" type="button">● PULSAR / ESPACIO —</button>
+      <div class="decoded-box">
+        <div>
+          <span style="color:var(--muted); font-size:11px;">SEÑAL: </span>
+          <span id="liveCode" style="color:var(--brass);"></span>
+          <span style="margin-left:12px; color:var(--muted); font-size:11px;">TEXTO: </span>
+          <span class="decoded-text" id="decodedOut"></span>
+        </div>
+        <button class="btn" id="btnClearKey" type="button" style="padding:4px 9px; font-size:11px;">Limpiar</button>
+      </div>
+      <div class="hint">Toque corto (&lt;180 ms) = punto (·) · Toque largo = raya (−) · Pausa breve = siguiente letra</div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const MORSE = {
+        A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.',
+        G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..',
+        M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.',
+        S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-',
+        Y: '-.--', Z: '--..',
+        '0': '-----', '1': '.----', '2': '..---', '3': '...--', '4': '....-',
+        '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.',
+      };
+      const REV = Object.fromEntries(Object.entries(MORSE).map(([k, v]) => [v, k]));
+
+      const txtIn = document.getElementById('txtIn');
+      const morseOut = document.getElementById('morseOut');
+      const lamp = document.getElementById('lamp');
+      const wpmSlider = document.getElementById('wpm');
+      const wpmVal = document.getElementById('wpmVal');
+      const keyBtn = document.getElementById('keyBtn');
+      const liveCode = document.getElementById('liveCode');
+      const decodedOut = document.getElementById('decodedOut');
+
+      let audioCtx = null;
+      let manualOsc = null;
+      let manualGain = null;
+      let playToken = 0;
+
+      function ensureAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function normalize(str) {
+        return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+      }
+
+      function encodeText(str) {
+        return normalize(str)
+          .split('')
+          .map((ch) => (ch === ' ' ? '/' : MORSE[ch] || ''))
+          .filter(Boolean)
+          .join(' ');
+      }
+
+      function refreshPreview() {
+        morseOut.textContent = encodeText(txtIn.value) || '—';
+      }
+
+      txtIn.addEventListener('input', refreshPreview);
+      wpmSlider.addEventListener('input', () => { wpmVal.textContent = wpmSlider.value; });
+
+      document.querySelectorAll('[data-preset]').forEach((b) => {
+        b.addEventListener('click', () => {
+          txtIn.value = b.dataset.preset;
+          refreshPreview();
+        });
+      });
+
+      function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+      async function playTone(ms, token) {
+        if (token !== playToken) return;
+        ensureAudio();
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 680;
+        const now = audioCtx.currentTime;
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.14, now + 0.006);
+        g.gain.setValueAtTime(0.14, now + Math.max(0.01, ms / 1000 - 0.008));
+        g.gain.linearRampToValueAtTime(0.0001, now + ms / 1000);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        lamp.classList.add('on');
+        osc.start(now);
+        osc.stop(now + ms / 1000 + 0.01);
+        await sleep(ms);
+        lamp.classList.remove('on');
+      }
+
+      document.getElementById('btnPlay').addEventListener('click', async () => {
+        playToken++;
+        const token = playToken;
+        const unit = Math.round(1200 / Number(wpmSlider.value));
+        const code = encodeText(txtIn.value);
+
+        for (let i = 0; i < code.length; i++) {
+          if (token !== playToken) break;
+          const ch = code[i];
+          if (ch === '.') {
+            await playTone(unit, token);
+            await sleep(unit);
+          } else if (ch === '-') {
+            await playTone(unit * 3, token);
+            await sleep(unit);
+          } else if (ch === ' ') {
+            await sleep(unit * 2);
+          } else if (ch === '/') {
+            await sleep(unit * 4);
+          }
+        }
+        lamp.classList.remove('on');
+      });
+
+      document.getElementById('btnStop').addEventListener('click', () => {
+        playToken++;
+        lamp.classList.remove('on');
+      });
+
+      // --- Manual Telegraph Key ---
+      let keyDownAt = 0;
+      let isKeyPressed = false;
+      let currentSymbol = '';
+      let letterTimer = null;
+      let wordTimer = null;
+
+      function startKey() {
+        if (isKeyPressed) return;
+        isKeyPressed = true;
+        clearTimeout(letterTimer);
+        clearTimeout(wordTimer);
+        keyDownAt = performance.now();
+        keyBtn.classList.add('pressed');
+        lamp.classList.add('on');
+
+        ensureAudio();
+        manualOsc = audioCtx.createOscillator();
+        manualGain = audioCtx.createGain();
+        manualOsc.type = 'sine';
+        manualOsc.frequency.value = 680;
+        manualGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        manualGain.gain.linearRampToValueAtTime(0.14, audioCtx.currentTime + 0.008);
+        manualOsc.connect(manualGain);
+        manualGain.connect(audioCtx.destination);
+        manualOsc.start();
+      }
+
+      function endKey() {
+        if (!isKeyPressed) return;
+        isKeyPressed = false;
+        const dur = performance.now() - keyDownAt;
+        keyBtn.classList.remove('pressed');
+        lamp.classList.remove('on');
+
+        if (manualGain && audioCtx) {
+          manualGain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.01);
+          manualOsc.stop(audioCtx.currentTime + 0.02);
+        }
+
+        currentSymbol += dur < 180 ? '.' : '-';
+        liveCode.textContent = currentSymbol;
+
+        letterTimer = setTimeout(() => {
+          const ch = REV[currentSymbol] || '?';
+          decodedOut.textContent += ch;
+          currentSymbol = '';
+          liveCode.textContent = '';
+
+          wordTimer = setTimeout(() => {
+            if (decodedOut.textContent && !decodedOut.textContent.endsWith(' ')) {
+              decodedOut.textContent += ' ';
+            }
+          }, 720);
+        }, 420);
+      }
+
+      keyBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); startKey(); });
+      window.addEventListener('pointerup', endKey);
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement === txtIn) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          startKey();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (document.activeElement === txtIn) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          endKey();
+        }
+      });
+
+      document.getElementById('btnClearKey').addEventListener('click', () => {
+        currentSymbol = '';
+        liveCode.textContent = '';
+        decodedOut.textContent = '';
+      });
+
+      refreshPreview();
+    })();
+  </script>
+</body>
+</html>

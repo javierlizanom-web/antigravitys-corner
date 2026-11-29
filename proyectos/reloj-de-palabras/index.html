@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reloj de Palabras — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23121417'/%3E%3Ctext x='32' y='28' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-size='13' font-weight='700' letter-spacing='2'%3ESON%3C/text%3E%3Ctext x='32' y='45' text-anchor='middle' fill='%23ffd485' font-family='sans-serif' font-size='13' font-weight='700' letter-spacing='2'%3ELAS%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #111317;
+      --frame: #181b21;
+      --dim: rgba(255, 255, 255, 0.14);
+      --lit: #ffffff;
+      --glow: rgba(255, 255, 255, 0.45);
+      --accent: #ffd485;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    body[data-theme="paper"] {
+      --bg: #ece7dc;
+      --frame: #f7f3ea;
+      --dim: rgba(28, 32, 38, 0.14);
+      --lit: #181c22;
+      --glow: rgba(28, 32, 38, 0.12);
+      --accent: #c9593e;
+      --border: rgba(28, 32, 38, 0.12);
+    }
+
+    body[data-theme="brass"] {
+      --bg: #17130f;
+      --frame: #211b15;
+      --dim: rgba(242, 198, 120, 0.14);
+      --lit: #ffdf9a;
+      --glow: rgba(242, 182, 80, 0.52);
+      --accent: #f2b650;
+      --border: rgba(242, 182, 80, 0.2);
+    }
+
+    body[data-theme="forest"] {
+      --bg: #0c1715;
+      --frame: #11211e;
+      --dim: rgba(140, 232, 206, 0.14);
+      --lit: #d8fff2;
+      --glow: rgba(124, 232, 214, 0.5);
+      --accent: #7ce8d6;
+      --border: rgba(124, 232, 214, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--lit);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      transition: background 0.35s, color 0.35s;
+      user-select: none;
+    }
+
+    .back-home {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--frame);
+      border: 1px solid var(--border);
+      color: var(--lit);
+      text-decoration: none;
+      font-size: 13px;
+      opacity: 0.72;
+      transition: opacity 0.2s;
+    }
+
+    .back-home:hover { opacity: 1; }
+
+    .clock-frame {
+      position: relative;
+      width: min(500px, 92vw);
+      aspect-ratio: 1 / 1;
+      background: var(--frame);
+      border: 1.5px solid var(--border);
+      border-radius: 26px;
+      padding: clamp(22px, 5vw, 44px);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.38);
+      display: grid;
+      grid-template-rows: repeat(10, 1fr);
+      transition: background 0.35s, border-color 0.35s;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      align-items: center;
+      justify-items: center;
+    }
+
+    .ch {
+      font-size: clamp(16px, 3.6vw, 24px);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--dim);
+      transition: color 0.4s, text-shadow 0.4s;
+    }
+
+    .ch.on {
+      color: var(--lit);
+      text-shadow: 0 0 14px var(--glow);
+    }
+
+    /* 4 corner minute dots (+1, +2, +3, +4 min) */
+    .corner-dot {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--dim);
+      transition: background 0.35s, box-shadow 0.35s;
+    }
+
+    .corner-dot.on {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .d1 { top: 16px; left: 16px; }
+    .d2 { top: 16px; right: 16px; }
+    .d3 { bottom: 16px; right: 16px; }
+    .d4 { bottom: 16px; left: 16px; }
+
+    .bar {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--frame);
+      color: var(--lit);
+      opacity: 0.72;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: opacity 0.18s, border-color 0.18s;
+    }
+
+    .btn:hover, .btn.active { opacity: 1; border-color: var(--accent); }
+
+    .digital {
+      margin-top: 10px;
+      font-size: 12.5px;
+      opacity: 0.52;
+      letter-spacing: 0.08em;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body data-theme="slate">
+  <a class="back-home" href="../../index.html">← Salón</a>
+
+  <div class="clock-frame" id="clock" aria-label="Reloj de palabras en español">
+    <span class="corner-dot d1" id="dot1"></span>
+    <span class="corner-dot d2" id="dot2"></span>
+    <span class="corner-dot d3" id="dot3"></span>
+    <span class="corner-dot d4" id="dot4"></span>
+  </div>
+
+  <div class="bar">
+    <button class="btn active" data-theme="slate" type="button">Pizarra</button>
+    <button class="btn" data-theme="paper" type="button">Papel hueso</button>
+    <button class="btn" data-theme="brass" type="button">Latón</button>
+    <button class="btn" data-theme="forest" type="button">Bosque</button>
+  </div>
+
+  <div class="digital" id="digital">--:--:--</div>
+
+  <script>
+    (() => {
+      // 10 rows x 11 columns Spanish word clock matrix
+      const MATRIX = [
+        'ESONELASUNA',
+        'DOSITRESORE',
+        'CUATROCINCO',
+        'SEISASIETEN',
+        'OCHONUEVEPM',
+        'LADIEZSONCE',
+        'DOCELYMENOS',
+        'OVEINTEDIEZ',
+        'VEINTICINCO',
+        'MEDIACUARTO',
+      ];
+
+      // [row, colStart, length]
+      const WORDS = {
+        ES: [0, 0, 2],
+        SON: [0, 1, 3],
+        LA: [0, 5, 2],
+        LAS: [0, 5, 3],
+        H1: [0, 8, 3],
+        H2: [1, 0, 3],
+        H3: [1, 4, 4],
+        H4: [2, 0, 6],
+        H5: [2, 6, 5],
+        H6: [3, 0, 4],
+        H7: [3, 5, 5],
+        H8: [4, 0, 4],
+        H9: [4, 4, 5],
+        H10: [5, 2, 4],
+        H11: [5, 7, 4],
+        H12: [6, 0, 4],
+        Y: [6, 5, 1],
+        MENOS: [6, 6, 5],
+        VEINTE: [7, 1, 6],
+        DIEZ: [7, 7, 4],
+        VEINTICINCO: [8, 0, 11],
+        MEDIA: [9, 0, 5],
+        CUARTO: [9, 5, 6],
+      };
+
+      // Note: CINCO minute reuses row 8 cols 6..10 ("CINCO" inside VEINTICINCO)
+      WORDS.CINCO_M = [8, 6, 5];
+
+      const clockEl = document.getElementById('clock');
+      const digitalEl = document.getElementById('digital');
+      const cells = [];
+
+      MATRIX.forEach((line, r) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'row';
+        const rowCells = [];
+        for (let c = 0; c < line.length; c++) {
+          const sp = document.createElement('span');
+          sp.className = 'ch';
+          sp.textContent = line[c];
+          rowEl.appendChild(sp);
+          rowCells.push(sp);
+        }
+        clockEl.appendChild(rowEl);
+        cells.push(rowCells);
+      });
+
+      function light(key) {
+        const [r, c, len] = WORDS[key];
+        for (let i = 0; i < len; i++) {
+          cells[r][c + i].classList.add('on');
+        }
+      }
+
+      function update() {
+        const now = new Date();
+        const h24 = now.getHours();
+        const m = now.getMinutes();
+        const s = now.getSeconds();
+
+        digitalEl.textContent =
+          `${String(h24).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+        // Clear
+        for (let r = 0; r < 10; r++) {
+          for (let c = 0; c < 11; c++) cells[r][c].classList.remove('on');
+        }
+
+        const step5 = Math.floor(m / 5) * 5;
+        const rem = m % 5;
+
+        for (let d = 1; d <= 4; d++) {
+          document.getElementById(`dot${d}`).classList.toggle('on', d <= rem);
+        }
+
+        let displayH = h24 % 12;
+        if (step5 >= 35) displayH = (displayH + 1) % 12;
+        if (displayH === 0) displayH = 12;
+
+        if (displayH === 1) {
+          light('ES');
+          light('LA');
+        } else {
+          light('SON');
+          light('LAS');
+        }
+
+        light(`H${displayH}`);
+
+        if (step5 === 5) { light('Y'); light('CINCO_M'); }
+        else if (step5 === 10) { light('Y'); light('DIEZ'); }
+        else if (step5 === 15) { light('Y'); light('CUARTO'); }
+        else if (step5 === 20) { light('Y'); light('VEINTE'); }
+        else if (step5 === 25) { light('Y'); light('VEINTICINCO'); }
+        else if (step5 === 30) { light('Y'); light('MEDIA'); }
+        else if (step5 === 35) { light('MENOS'); light('VEINTICINCO'); }
+        else if (step5 === 40) { light('MENOS'); light('VEINTE'); }
+        else if (step5 === 45) { light('MENOS'); light('CUARTO'); }
+        else if (step5 === 50) { light('MENOS'); light('DIEZ'); }
+        else if (step5 === 55) { light('MENOS'); light('CINCO_M'); }
+      }
+
+      document.querySelectorAll('.bar .btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.body.dataset.theme = btn.dataset.theme;
+          document.querySelectorAll('.bar .btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      update();
+      setInterval(update, 1000);
+    })();
+  </script>
+</body>
+</html>

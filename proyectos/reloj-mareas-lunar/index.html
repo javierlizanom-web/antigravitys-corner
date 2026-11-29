@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reloj de Mareas y Fases Lunares — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070c1c'/%3E%3Cpath d='M36 16 a16 16 0 1 0 12 26 a13 13 0 1 1 -12 -26 z' fill='%23ffd485'/%3E%3Cpath d='M12 48 Q22 44 32 48 T52 48' fill='none' stroke='%237ce8d6' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --panel: rgba(10, 16, 34, 0.74);
+      --border: rgba(196, 218, 255, 0.16);
+      --border-hi: rgba(124, 232, 214, 0.48);
+      --text: #eef4ff;
+      --muted: rgba(212, 224, 255, 0.68);
+      --accent: #7ce8d6;
+      --gold: #ffd485;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050916;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas#sea {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    .back-home {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: border-color 0.2s, transform 0.2s, opacity 0.25s;
+    }
+
+    .back-home:hover {
+      border-color: var(--border-hi);
+      transform: translateY(-1px);
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: opacity 0.25s;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 8px 0 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.18s, background 0.18s, border-color 0.18s;
+    }
+
+    .btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn.active {
+      color: var(--accent);
+      background: rgba(124, 232, 214, 0.14);
+      border-color: rgba(124, 232, 214, 0.34);
+    }
+
+    /* Almanac Card */
+    .almanac {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      width: min(680px, calc(100vw - 28px));
+      padding: 16px 20px;
+      border-radius: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .almanac-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .phase-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: -0.01em;
+    }
+
+    .date-label {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(196, 218, 255, 0.1);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .stat-k {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-v {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-row span {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    body.zen .back-home,
+    body.zen .top-bar,
+    body.zen .almanac {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .zen-exit {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      transition: opacity 0.25s, color 0.2s;
+    }
+
+    body.zen .zen-exit {
+      opacity: 0.45;
+      pointer-events: auto;
+    }
+
+    body.zen .zen-exit:hover {
+      opacity: 1;
+      color: var(--text);
+    }
+
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sea"></canvas>
+
+  <a class="back-home" href="../../index.html" title="Volver al Salón del Rincón">← Salón</a>
+
+  <div class="top-bar" role="toolbar" aria-label="Controles del Observatorio Lunar">
+    <div class="brand">🌙 Reloj de Mareas</div>
+    <div class="divider"></div>
+    <button class="btn" id="btnToday" type="button">↺ Hoy</button>
+    <button class="btn" id="btnSound" type="button" title="Sonido suave de oleaje nocturno">♪ Oleaje</button>
+    <button class="btn" id="btnZen" type="button" title="Modo Zen (Z)">◯ Zen</button>
+  </div>
+
+  <section class="almanac" aria-label="Almanaque lunar y de mareas">
+    <div class="almanac-top">
+      <div class="phase-title" id="phaseTitle">Luna</div>
+      <div class="date-label" id="dateLabel">—</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-k">Iluminación</div>
+        <div class="stat-v" id="statIllum">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">Edad lunar</div>
+        <div class="stat-v" id="statAge">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">Marea</div>
+        <div class="stat-v" id="statTide">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-k">Próxima llena</div>
+        <div class="stat-v" id="statFull">—</div>
+      </div>
+    </div>
+
+    <div class="slider-row">
+      <span>-15 días</span>
+      <input type="range" id="dayOffset" min="-15" max="15" step="0.25" value="0" aria-label="Explorar ciclo lunar" />
+      <span>+15 días</span>
+    </div>
+  </section>
+
+  <button class="zen-exit" id="btnExitZen" type="button">Salir de Modo Zen (Z)</button>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('sea');
+      const ctx = canvas.getContext('2d');
+
+      const phaseTitleEl = document.getElementById('phaseTitle');
+      const dateLabelEl = document.getElementById('dateLabel');
+      const statIllumEl = document.getElementById('statIllum');
+      const statAgeEl = document.getElementById('statAge');
+      const statTideEl = document.getElementById('statTide');
+      const statFullEl = document.getElementById('statFull');
+      const daySlider = document.getElementById('dayOffset');
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Reference known New Moon: Jan 6, 2000 18:14 UTC
+      const SYNODIC = 29.53058867;
+      const REF_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14, 0);
+
+      let offsetDays = 0;
+      let stars = [];
+
+      function initStars() {
+        stars = [];
+        for (let i = 0; i < 160; i++) {
+          stars.push({
+            nx: Math.random(),
+            ny: Math.random() * 0.62,
+            r: 0.5 + Math.random() * 1.2,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.5 + Math.random() * 1.4,
+          });
+        }
+      }
+
+      function getLunarData(date) {
+        const daysSince = (date.getTime() - REF_NEW_MOON) / 86400000;
+        const cycle = ((daysSince % SYNODIC) + SYNODIC) % SYNODIC;
+        const frac = cycle / SYNODIC; // 0 = new, 0.5 = full
+        const illum = (1 - Math.cos(frac * Math.PI * 2)) * 0.5;
+
+        let name = 'Luna nueva';
+        if (frac < 0.03 || frac >= 0.97) name = 'Luna nueva';
+        else if (frac < 0.22) name = 'Luna creciente';
+        else if (frac < 0.28) name = 'Cuarto creciente';
+        else if (frac < 0.47) name = 'Gibosa creciente';
+        else if (frac < 0.53) name = 'Luna llena';
+        else if (frac < 0.72) name = 'Gibosa menguante';
+        else if (frac < 0.78) name = 'Cuarto menguante';
+        else name = 'Luna menguante';
+
+        // Spring tides near new/full moon, neap tides near quarters
+        const springFactor = Math.abs(Math.cos(frac * Math.PI * 2)); // 1 = viva, 0 = muerta
+        const tideType = springFactor > 0.72 ? 'Marea viva' : springFactor < 0.3 ? 'Marea muerta' : 'Marea media';
+
+        // Days until next full moon
+        const fullTarget = SYNODIC * 0.5;
+        let daysToFull = fullTarget - cycle;
+        if (daysToFull < 0) daysToFull += SYNODIC;
+
+        return { cycle, frac, illum, name, springFactor, tideType, daysToFull };
+      }
+
+      function updateAlmanac() {
+        const now = new Date(Date.now() + offsetDays * 86400000);
+        const info = getLunarData(now);
+
+        phaseTitleEl.textContent = info.name;
+        dateLabelEl.textContent = now.toLocaleDateString('es-ES', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
+
+        statIllumEl.textContent = `${Math.round(info.illum * 100)}%`;
+        statAgeEl.textContent = `${info.cycle.toFixed(1)} días`;
+        statTideEl.textContent = info.tideType;
+        statFullEl.textContent = info.daysToFull < 0.5 ? 'Hoy 🌕' : `En ${Math.round(info.daysToFull)} d`;
+        return info;
+      }
+
+      // --- Procedural Ocean Waves Audio ---
+      let audioCtx = null;
+      let waveGain = null;
+      let soundOn = false;
+
+      function toggleSound() {
+        soundOn = !soundOn;
+        btnSound.classList.toggle('active', soundOn);
+        if (soundOn) {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+            const len = audioCtx.sampleRate * 3;
+            const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              b0 = 0.997 * b0 + w * 0.029;
+              b1 = 0.985 * b1 + w * 0.032;
+              b2 = 0.950 * b2 + w * 0.048;
+              data[i] = (b0 + b1 + b2) * 0.55;
+            }
+            const src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            src.loop = true;
+
+            const lp = audioCtx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 340;
+
+            waveGain = audioCtx.createGain();
+            waveGain.gain.value = 0.0001;
+
+            // Slow LFO modulating ocean swell
+            const lfo = audioCtx.createOscillator();
+            const lfoGain = audioCtx.createGain();
+            lfo.frequency.value = 0.12;
+            lfoGain.gain.value = 140;
+            lfo.connect(lfoGain);
+            lfoGain.connect(lp.frequency);
+            lfo.start();
+
+            src.connect(lp);
+            lp.connect(waveGain);
+            waveGain.connect(audioCtx.destination);
+            src.start();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          waveGain.gain.setTargetAtTime(0.11, audioCtx.currentTime, 0.8);
+        } else if (waveGain && audioCtx) {
+          waveGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.5);
+        }
+      }
+
+      // --- Draw Moon with Accurate Phase Terminator ---
+      function drawMoon(cx, cy, r, frac, illum) {
+        ctx.save();
+
+        // Ambient lunar halo
+        const haloR = r * (2.6 + illum * 1.8);
+        const halo = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, haloR);
+        halo.addColorStop(0, `rgba(255, 232, 175, ${0.12 + illum * 0.2})`);
+        halo.addColorStop(1, 'rgba(255, 232, 175, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dark side of the moon
+        ctx.fillStyle = '#12192e';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Clip to moon disc for lit portion + craters
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Lit hemisphere
+        const waxing = frac <= 0.5;
+        const k = Math.cos(frac * Math.PI * 2); // 1 (new) -> 0 (quarter) -> -1 (full)
+        ctx.fillStyle = '#fff3d4';
+        ctx.beginPath();
+        if (waxing) {
+          ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false);
+          ctx.ellipse(cx, cy, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0);
+        } else {
+          ctx.arc(cx, cy, r, Math.PI / 2, -Math.PI / 2, false);
+          ctx.ellipse(cx, cy, Math.abs(k) * r, r, 0, -Math.PI / 2, Math.PI / 2, k > 0);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Soft lunar maria (craters)
+        const craters = [
+          [-0.28, -0.22, 0.22],
+          [0.18, -0.32, 0.16],
+          [0.24, 0.15, 0.26],
+          [-0.18, 0.28, 0.18],
+          [0.02, -0.02, 0.14],
+        ];
+        ctx.fillStyle = 'rgba(130, 142, 172, 0.18)';
+        for (const [ox, oy, cr] of craters) {
+          ctx.beginPath();
+          ctx.arc(cx + ox * r, cy + oy * r, cr * r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function draw(now) {
+        const t = now * 0.001;
+        const info = updateAlmanac();
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Night sky
+        const horizon = H * 0.58;
+        const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+        sky.addColorStop(0, '#040814');
+        sky.addColorStop(0.65, '#0b142c');
+        sky.addColorStop(1, '#142342');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horizon + 4);
+
+        // Stars
+        for (const s of stars) {
+          const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+          ctx.fillStyle = `rgba(224, 236, 255, ${a})`;
+          ctx.beginPath();
+          ctx.arc(s.nx * W, s.ny * H, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Moon
+        const moonX = W * 0.5;
+        const moonY = Math.min(horizon - 105, H * 0.3);
+        const moonR = Math.min(68, Math.max(42, Math.min(W, H) * 0.085));
+        drawMoon(moonX, moonY, moonR, info.frac, info.illum);
+
+        // Ocean base
+        const seaGrad = ctx.createLinearGradient(0, horizon, 0, H);
+        seaGrad.addColorStop(0, '#0c1c38');
+        seaGrad.addColorStop(0.5, '#071226');
+        seaGrad.addColorStop(1, '#040914');
+        ctx.fillStyle = seaGrad;
+        ctx.fillRect(0, horizon, W, H - horizon);
+
+        // Moon reflection shimmer on water
+        const shimmerCount = 26;
+        for (let i = 0; i < shimmerCount; i++) {
+          const fracY = i / shimmerCount;
+          const y = horizon + 6 + fracY * (H - horizon - 20);
+          const width = (24 + fracY * 95) * (0.4 + info.illum * 0.75);
+          const sway = Math.sin(t * 1.8 + i * 0.7) * (8 + fracY * 14);
+          const alpha = (0.04 + info.illum * 0.16) * (1 - fracY * 0.65);
+          ctx.fillStyle = `rgba(255, 236, 188, ${alpha})`;
+          ctx.beginPath();
+          ctx.roundRect(moonX - width * 0.5 + sway, y, width, 2.2, 2);
+          ctx.fill();
+        }
+
+        // Layered animated tide waves
+        const tideLift = info.springFactor * 16;
+        const layers = [
+          { y: horizon + 12 - tideLift * 0.3, amp: 5 + info.springFactor * 4, freq: 0.008, speed: 0.55, col: 'rgba(22, 46, 84, 0.42)' },
+          { y: horizon + 54 - tideLift * 0.6, amp: 7 + info.springFactor * 5, freq: 0.006, speed: -0.42, col: 'rgba(14, 32, 62, 0.52)' },
+          { y: horizon + 108 - tideLift, amp: 9 + info.springFactor * 6, freq: 0.005, speed: 0.35, col: 'rgba(8, 20, 42, 0.68)' },
+        ];
+
+        for (const l of layers) {
+          ctx.fillStyle = l.col;
+          ctx.beginPath();
+          ctx.moveTo(0, H);
+          for (let x = 0; x <= W; x += 24) {
+            const wy = l.y + Math.sin(x * l.freq + t * l.speed) * l.amp + Math.cos(x * l.freq * 0.5 - t * l.speed * 0.7) * (l.amp * 0.45);
+            ctx.lineTo(x, wy);
+          }
+          ctx.lineTo(W, H);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      // --- Controls ---
+      const btnToday = document.getElementById('btnToday');
+      const btnSound = document.getElementById('btnSound');
+      const btnZen = document.getElementById('btnZen');
+      const btnExitZen = document.getElementById('btnExitZen');
+
+      daySlider.addEventListener('input', (e) => {
+        offsetDays = parseFloat(e.target.value);
+      });
+
+      btnToday.addEventListener('click', () => {
+        offsetDays = 0;
+        daySlider.value = '0';
+      });
+
+      btnSound.addEventListener('click', toggleSound);
+
+      function toggleZen() {
+        document.body.classList.toggle('zen');
+      }
+      btnZen.addEventListener('click', toggleZen);
+      btnExitZen.addEventListener('click', toggleZen);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key.toLowerCase() === 'z') toggleZen();
+        else if (e.key === 'Escape' && document.body.classList.contains('zen')) toggleZen();
+      });
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      initStars();
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>

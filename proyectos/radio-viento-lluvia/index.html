@@ -292,6 +292,7 @@
       <button class="preset-btn selected" data-preset="study" type="button">🌧 Noche de estudio</button>
       <button class="preset-btn" data-preset="cabin" type="button">🔥 Cabaña con chimenea</button>
       <button class="preset-btn" data-preset="coast" type="button">🌊 Costa de madrugada</button>
+      <button class="preset-btn" data-preset="calabrisa" type="button">🏝 Cala Brisa</button>
       <button class="preset-btn" data-preset="orbit" type="button">✦ Estación orbital</button>
       <button class="preset-btn" data-preset="mute" type="button">◌ Silencio</button>
     </div>
@@ -330,6 +331,7 @@
         <input type="range" id="master-vol" min="0" max="100" value="70" />
         <span id="master-val">70%</span>
       </div>
+      <button class="preset-btn" id="btn-sleep" type="button" title="Temporizador de apagado suave (fade-out)">⏱ Apagado: Off</button>
       <span>El Rincón de Antigravity · 100% offline</span>
     </div>
   </main>
@@ -340,6 +342,7 @@
         study: { rain: 62, wind: 32, fire: 20, waves: 0,  drone: 18 },
         cabin: { rain: 48, wind: 22, fire: 74, waves: 0,  drone: 10 },
         coast: { rain: 14, wind: 42, fire: 0,  waves: 76, drone: 16 },
+        calabrisa: { rain: 10, wind: 36, fire: 28, waves: 62, drone: 22 },
         orbit: { rain: 0,  wind: 30, fire: 0,  waves: 18, drone: 68 },
         mute:  { rain: 0,  wind: 0,  fire: 0,  waves: 0,  drone: 0  },
       };
@@ -587,8 +590,9 @@
           const val = Number(e.target.value);
           state.levels[ch] = val;
           document.querySelector(`[data-val="${ch}"]`).textContent = `${val}%`;
-          document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('selected'));
+          document.querySelectorAll('.preset-btn[data-preset]').forEach((b) => b.classList.remove('selected'));
           applyLevels();
+          saveMix();
         });
       });
 
@@ -597,6 +601,7 @@
         state.master = v / 100;
         masterVal.textContent = `${v}%`;
         applyLevels();
+        saveMix();
       });
 
       // Presets
@@ -614,8 +619,81 @@
             if (label) label.textContent = `${val}%`;
           });
           applyLevels();
+          saveMix();
         });
       });
+
+      // Persistencia automática de mezcla en localStorage
+      const MIX_KEY = 'antigravity_radio_mix_v1';
+      function saveMix() {
+        try {
+          localStorage.setItem(MIX_KEY, JSON.stringify({ master: state.master, levels: state.levels }));
+        } catch (_) {}
+      }
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(MIX_KEY) || 'null');
+        if (saved && saved.levels) {
+          Object.entries(saved.levels).forEach(([ch, val]) => {
+            if (ch in state.levels) {
+              state.levels[ch] = Number(val);
+              const sl = document.querySelector(`input[data-ch="${ch}"]`);
+              if (sl) sl.value = String(val);
+              const lb = document.querySelector(`[data-val="${ch}"]`);
+              if (lb) lb.textContent = `${val}%`;
+            }
+          });
+          if (typeof saved.master === 'number') {
+            state.master = saved.master;
+            const mv = Math.round(saved.master * 100);
+            masterSlider.value = String(mv);
+            masterVal.textContent = `${mv}%`;
+          }
+          document.querySelectorAll('.preset-btn[data-preset]').forEach((b) => b.classList.remove('selected'));
+        }
+      } catch (_) {}
+
+      // Temporizador de apagado suave (Sleep Timer: Off -> 15m -> 30m -> 60m)
+      const SLEEP_STEPS = [0, 15, 30, 60];
+      let sleepIdx = 0;
+      let sleepEndAt = 0;
+      const btnSleep = document.getElementById('btn-sleep');
+
+      btnSleep.addEventListener('click', () => {
+        sleepIdx = (sleepIdx + 1) % SLEEP_STEPS.length;
+        const mins = SLEEP_STEPS[sleepIdx];
+        if (mins === 0) {
+          sleepEndAt = 0;
+          btnSleep.textContent = '⏱ Apagado: Off';
+          btnSleep.classList.remove('selected');
+        } else {
+          sleepEndAt = Date.now() + mins * 60000;
+          btnSleep.classList.add('selected');
+          btnSleep.textContent = `⏱ ${mins}:00`;
+        }
+      });
+
+      setInterval(() => {
+        if (!sleepEndAt) return;
+        const remMs = sleepEndAt - Date.now();
+        if (remMs <= 0) {
+          sleepEndAt = 0;
+          sleepIdx = 0;
+          btnSleep.textContent = '⏱ Apagado: Off';
+          btnSleep.classList.remove('selected');
+          if (state.on) togglePower();
+          return;
+        }
+        const totalSec = Math.ceil(remMs / 1000);
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        btnSleep.textContent = `⏱ ${m}:${String(s).padStart(2, '0')}`;
+        // Fade-out suave en los últimos 20 segundos
+        if (totalSec <= 20 && state.on && masterGain && audioCtx) {
+          const fade = Math.max(0.0001, (remMs / 20000) * state.master);
+          masterGain.gain.setTargetAtTime(fade, audioCtx.currentTime, 0.25);
+        }
+      }, 1000);
 
       // Visualizador de onda suave
       let waveT = 0;

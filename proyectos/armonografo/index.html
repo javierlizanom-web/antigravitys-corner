@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Armonógrafo Musical — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101218'/%3E%3Cellipse cx='32' cy='32' rx='22' ry='10' fill='none' stroke='%23ffd485' stroke-width='2' transform='rotate(30 32 32)'/%3E%3Cellipse cx='32' cy='32' rx='22' ry='10' fill='none' stroke='%237ce8d6' stroke-width='2' transform='rotate(-30 32 32)'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0d1017;
+      --panel: rgba(18, 22, 32, 0.86);
+      --border: rgba(255, 255, 255, 0.13);
+      --text: #f0f4ff;
+      --muted: rgba(212, 224, 245, 0.65);
+      --gold: #ffd485;
+      --cyan: #7ce8d6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 14px 32px;
+      user-select: none;
+    }
+
+    .back-home {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 20;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    .back-home:hover { border-color: var(--gold); color: var(--gold); }
+
+    header {
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 12px;
+    }
+
+    h1 { font-size: 22px; letter-spacing: -0.02em; }
+    .sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      max-width: 820px;
+    }
+
+    .divider { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.11); }
+    .btn.active { color: var(--gold); border-color: rgba(255, 212, 133, 0.45); background: rgba(255, 212, 133, 0.12); }
+    .btn.cyan { color: var(--cyan); border-color: rgba(124, 232, 214, 0.4); background: rgba(124, 232, 214, 0.12); }
+
+    canvas#paper {
+      width: min(560px, calc(100vw - 28px));
+      aspect-ratio: 1 / 1;
+      background: #090c12;
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      display: block;
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <a class="back-home" href="../../index.html">← Salón</a>
+
+  <header>
+    <h1>🎼 Armonógrafo Musical</h1>
+    <div class="sub">Máquina victoriana de péndulos: elige un intervalo musical para ver su geometría armónica y escuchar el acorde.</div>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn" data-ratio="2,1" type="button">Octava (2:1)</button>
+    <button class="btn active" data-ratio="3,2" type="button">Quinta (3:2)</button>
+    <button class="btn" data-ratio="4,3" type="button">Cuarta (4:3)</button>
+    <button class="btn" data-ratio="5,4" type="button">3ª Mayor (5:4)</button>
+    <button class="btn" data-ratio="6,5" type="button">3ª Menor (6:5)</button>
+    <div class="divider"></div>
+    <button class="btn cyan" id="btnHear" type="button">♪ Escuchar</button>
+    <button class="btn" id="btnRand" type="button">🎲 Variar fase</button>
+    <button class="btn" id="btnPng" type="button">⬇ PNG</button>
+  </div>
+
+  <canvas id="paper" width="760" height="760"></canvas>
+
+  <div class="hint" id="ratioLabel">Intervalo actual: Quinta justa (3:2) · Dos péndulos amortiguados trazando su resonancia.</div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('paper');
+      const ctx = canvas.getContext('2d');
+      const ratioLabel = document.getElementById('ratioLabel');
+
+      let f1 = 3;
+      let f2 = 2;
+      let p1 = 0.4;
+      let p2 = 1.1;
+      let p3 = 2.2;
+      let t = 0;
+      let prevX = null;
+      let prevY = null;
+      let audioCtx = null;
+
+      function resetDrawing() {
+        t = 0;
+        prevX = null;
+        prevY = null;
+        ctx.fillStyle = '#090c12';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Subtle circular engraving ring
+        ctx.strokeStyle = 'rgba(255, 212, 133, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(canvas.width / 2, canvas.height / 2, canvas.width * 0.45, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      function playInterval() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const base = 261.63; // C4
+          [base, base * (f1 / f2)].forEach((freq) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.exponentialRampToValueAtTime(0.11, now + 0.05);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 2.45);
+          });
+        } catch (_) {}
+      }
+
+      function loop() {
+        const cx = canvas.width * 0.5;
+        const cy = canvas.height * 0.5;
+        const amp = canvas.width * 0.21;
+        const damp = 0.0085;
+
+        if (t < 150) {
+          for (let step = 0; step < 18; step++) {
+            t += 0.024;
+            const decay = Math.exp(-damp * t);
+            const x = cx + decay * amp * (Math.sin(t * f1 + p1) + Math.sin(t * (f2 + 0.006) + p3));
+            const y = cy + decay * amp * (Math.sin(t * f2 + p2) + Math.cos(t * (f1 - 0.005)));
+
+            if (prevX !== null) {
+              const progress = t / 150;
+              ctx.strokeStyle = progress < 0.5
+                ? `rgba(255, 212, 133, ${0.42 * decay + 0.08})`
+                : `rgba(124, 232, 214, ${0.42 * decay + 0.08})`;
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.moveTo(prevX, prevY);
+              ctx.lineTo(x, y);
+              ctx.stroke();
+            }
+            prevX = x;
+            prevY = y;
+          }
+        }
+        requestAnimationFrame(loop);
+      }
+
+      document.querySelectorAll('[data-ratio]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [a, c] = b.dataset.ratio.split(',').map(Number);
+          f1 = a; f2 = c;
+          document.querySelectorAll('[data-ratio]').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          ratioLabel.textContent = `Intervalo actual: ${b.textContent} · Dos péndulos amortiguados trazando su resonancia.`;
+          resetDrawing();
+          playInterval();
+        });
+      });
+
+      document.getElementById('btnHear').addEventListener('click', playInterval);
+
+      document.getElementById('btnRand').addEventListener('click', () => {
+        p1 = Math.random() * Math.PI * 2;
+        p2 = Math.random() * Math.PI * 2;
+        p3 = Math.random() * Math.PI * 2;
+        resetDrawing();
+      });
+
+      document.getElementById('btnPng').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.download = `armonografo-${f1}x${f2}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      });
+
+      resetDrawing();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

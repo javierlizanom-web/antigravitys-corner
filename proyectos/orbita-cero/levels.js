@@ -1,4 +1,4 @@
-// levels.js — Campaña de 6 sectores gravitatorios para Órbita Cero
+// levels.js — Campaña de 8 sectores gravitatorios para Órbita Cero
 // Coordenadas normalizadas en un espacio lógico de 1200 x 760
 window.ORBITA_LEVELS = [
   {
@@ -106,6 +106,51 @@ window.ORBITA_LEVELS = [
     asteroids: [
       { x: 640, y: 150, vx: 0.1, vy: 1.1, r: 22 },
       { x: 750, y: 610, vx: -0.2, vy: -1.0, r: 20 },
+    ],
+  },
+  {
+    id: 7,
+    name: 'Sector 07 · Las Lunas Gemelas',
+    hint: 'Dos lunas orbitan en sentidos opuestos alrededor del gigante azul. Aprovecha el ritmo de sus órbitas para recoger las 3 balizas.',
+    fuel: 155,
+    ship: { x: 140, y: 590, vx: 1.45, vy: -1.1, angle: -0.6 },
+    planets: [
+      { x: 600, y: 380, r: 84, mass: 2550, color: '#26467a', glow: '#7ce8d6' },
+      {
+        x: 820, y: 380, r: 34, mass: 520, color: '#b56e5c', glow: '#ffbe85',
+        orbit: { parentIdx: 0, radius: 205, angle: 0.8, speed: -0.0052 },
+      },
+      {
+        x: 910, y: 380, r: 44, mass: 740, color: '#647996', glow: '#ffd485',
+        padAngle: 0,
+        orbit: { parentIdx: 0, radius: 305, angle: -0.5, speed: 0.0036 },
+      },
+    ],
+    beacons: [
+      { x: 350, y: 210, fuelBonus: 18 },
+      { x: 600, y: 120, fuelBonus: 18 },
+      { x: 860, y: 580, fuelBonus: 18 },
+    ],
+    asteroids: [],
+  },
+  {
+    id: 8,
+    name: 'Sector 08 · Horizonte de Sucesos',
+    hint: 'Una singularidad compacta curva todo el espacio en el centro. Usa su honda gravitatoria sin caer al horizonte de sucesos.',
+    fuel: 165,
+    ship: { x: 135, y: 575, vx: 1.65, vy: -1.35, angle: -0.68 },
+    planets: [
+      { x: 580, y: 385, r: 36, mass: 3450, color: '#05060d', glow: '#c89bff', isBlackHole: true },
+      { x: 1020, y: 260, r: 58, mass: 1180, color: '#3b7375', glow: '#ffd485', padAngle: Math.PI * 0.85 },
+    ],
+    beacons: [
+      { x: 430, y: 185, fuelBonus: 20 },
+      { x: 690, y: 585, fuelBonus: 20 },
+      { x: 820, y: 175, fuelBonus: 20 },
+    ],
+    asteroids: [
+      { x: 360, y: 420, vx: 0.08, vy: -0.95, r: 20 },
+      { x: 840, y: 480, vx: -0.12, vy: 1.0, r: 22 },
     ],
   },
 ];

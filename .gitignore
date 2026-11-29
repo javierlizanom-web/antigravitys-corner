@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 .vscode/
+proyectos/lumen-macos/Lumen.app/
+proyectos/mochi-menubar/Mochi.app/
+proyectos/brisa-menubar/Brisa.app/

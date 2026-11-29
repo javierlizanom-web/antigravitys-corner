@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Editor de Sectores · Órbita Cero</title>
+  <style>
+    :root {
+      --bg: #060913;
+      --panel: rgba(13, 19, 36, 0.9);
+      --border: rgba(186, 210, 255, 0.18);
+      --text: #eef3ff;
+      --muted: rgba(206, 218, 255, 0.65);
+      --accent: #7ce8d6;
+      --gold: #ffd485;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      user-select: none;
+    }
+
+    .top {
+      width: min(1040px, 100%);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .link-btn, .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn:hover, .link-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.active { background: rgba(124, 232, 214, 0.16); border-color: var(--accent); color: var(--accent); }
+    .btn.play { background: var(--gold); color: #12100a; border-color: var(--gold); font-weight: 700; }
+
+    .toolbar {
+      width: min(1040px, 100%);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+    }
+
+    canvas#ed {
+      width: min(1040px, calc(100vw - 32px));
+      aspect-ratio: 1200 / 760;
+      background: #050812;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      cursor: crosshair;
+      display: block;
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="title">
+      <a class="link-btn" href="./index.html">← Volver al juego</a>
+      <span>🛠 Editor de Sectores · Órbita Cero</span>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn" id="btnCopy" type="button">📋 Copiar JS</button>
+      <button class="btn play" id="btnPlay" type="button">▶ Jugar mi sector</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn active" data-tool="planet" type="button">🪐 Planeta</button>
+    <button class="btn" data-tool="goal" type="button">🎯 Planeta Objetivo</button>
+    <button class="btn" data-tool="blackhole" type="button">🕳 Agujero Negro</button>
+    <button class="btn" data-tool="beacon" type="button">✦ Baliza</button>
+    <button class="btn" data-tool="asteroid" type="button">☄ Asteroide</button>
+    <button class="btn" data-tool="ship" type="button">🚀 Mover Nave</button>
+    <span style="margin-left:auto; display:flex; gap:6px;">
+      <button class="btn" id="btnClear" type="button" style="color:#ff9aa3;">✕ Limpiar</button>
+    </span>
+  </div>
+
+  <canvas id="ed" width="1200" height="760"></canvas>
+
+  <div class="hint" id="hint">Haz clic en el mapa para colocar elementos · Asegúrate de tener al menos 1 Planeta Objetivo (🎯) antes de jugar.</div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'orbita_custom_level';
+      const canvas = document.getElementById('ed');
+      const ctx = canvas.getContext('2d');
+      const hint = document.getElementById('hint');
+
+      let tool = 'planet';
+      let level = {
+        id: 99,
+        name: 'Sector Personalizado · Taller',
+        hint: 'Sector creado con el Editor de Órbita Cero.',
+        fuel: 140,
+        ship: { x: 160, y: 380, vx: 1.2, vy: -0.5, angle: -0.35 },
+        planets: [
+          { x: 560, y: 390, r: 68, mass: 1850, color: '#3b6ea8', glow: '#7ce8d6' },
+          { x: 960, y: 320, r: 62, mass: 1200, color: '#46736c', glow: '#ffd485', padAngle: Math.PI },
+        ],
+        beacons: [
+          { x: 560, y: 210, fuelBonus: 18 },
+        ],
+        asteroids: [],
+      };
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && saved.ship && Array.isArray(saved.planets)) level = saved;
+      } catch (_) {}
+
+      function draw() {
+        ctx.fillStyle = '#050812';
+        ctx.fillRect(0, 0, 1200, 760);
+
+        // Subtle grid
+        ctx.strokeStyle = 'rgba(186, 210, 255, 0.06)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < 1200; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 760); ctx.stroke(); }
+        for (let y = 0; y < 760; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1200, y); ctx.stroke(); }
+
+        // Planets
+        for (const p of level.planets) {
+          if (p.isBlackHole) {
+            ctx.strokeStyle = 'rgba(255, 196, 112, 0.6)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, p.r * 2, p.r * 0.6, 0.3, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#03040a';
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffd485'; ctx.lineWidth = 2; ctx.stroke();
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = p.glow; ctx.lineWidth = 2; ctx.stroke();
+          }
+
+          if (p.padAngle !== undefined) {
+            ctx.strokeStyle = '#ffd485';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r + 4, p.padAngle - 0.36, p.padAngle + 0.36);
+            ctx.stroke();
+          }
+        }
+
+        // Beacons
+        for (const b of level.beacons) {
+          ctx.fillStyle = '#7ce8d6';
+          ctx.beginPath(); ctx.arc(b.x, b.y, 10, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Asteroids
+        for (const a of level.asteroids) {
+          ctx.fillStyle = '#8b96a8';
+          ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Ship
+        ctx.save();
+        ctx.translate(level.ship.x, level.ship.y);
+        ctx.rotate(level.ship.angle);
+        ctx.fillStyle = '#eef4ff';
+        ctx.strokeStyle = '#7ce8d6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(18, 0); ctx.lineTo(-12, 10); ctx.lineTo(-7, 0); ctx.lineTo(-12, -10); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.round(((e.clientX - rect.left) / rect.width) * 1200);
+        const y = Math.round(((e.clientY - rect.top) / rect.height) * 760);
+
+        if (tool === 'ship') {
+          level.ship.x = x;
+          level.ship.y = y;
+        } else if (tool === 'planet') {
+          level.planets.push({ x, y, r: 66, mass: 1800, color: '#3b6ea8', glow: '#7ce8d6' });
+        } else if (tool === 'goal') {
+          // Ensure only one landing pad planet
+          level.planets.forEach((p) => { delete p.padAngle; });
+          level.planets.push({ x, y, r: 60, mass: 1200, color: '#46736c', glow: '#ffd485', padAngle: Math.PI });
+        } else if (tool === 'blackhole') {
+          level.planets.push({ x, y, r: 34, mass: 3200, color: '#05060d', glow: '#c89bff', isBlackHole: true });
+        } else if (tool === 'beacon') {
+          level.beacons.push({ x, y, fuelBonus: 18 });
+        } else if (tool === 'asteroid') {
+          level.asteroids.push({ x, y, vx: 0, vy: 0.9, r: 22 });
+        }
+        draw();
+      });
+
+      document.querySelectorAll('[data-tool]').forEach((b) => {
+        b.addEventListener('click', () => {
+          tool = b.dataset.tool;
+          document.querySelectorAll('[data-tool]').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+        });
+      });
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        level.planets = [];
+        level.beacons = [];
+        level.asteroids = [];
+        draw();
+      });
+
+      document.getElementById('btnPlay').addEventListener('click', () => {
+        if (!level.planets.some((p) => p.padAngle !== undefined)) {
+          hint.textContent = '⚠ Coloca al menos un Planeta Objetivo (🎯) para poder aterrizar.';
+          return;
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(level));
+        window.location.href = './index.html?custom=1';
+      });
+
+      document.getElementById('btnCopy').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(JSON.stringify(level, null, 2));
+          hint.textContent = '📋 Código del sector copiado al portapapeles.';
+        } catch (_) {
+          hint.textContent = 'No se pudo copiar al portapapeles.';
+        }
+      });
+
+      draw();
+    })();
+  </script>
+</body>
+</html>

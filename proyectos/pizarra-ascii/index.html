@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pizarra ASCII — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2312141a'/%3E%3Crect x='14' y='16' width='36' height='32' rx='3' fill='none' stroke='%237ce8d6' stroke-width='3'/%3E%3Ctext x='32' y='37' text-anchor='middle' fill='%23ffd485' font-family='monospace' font-size='14' font-weight='bold'%3E+-%3E%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0f1116;
+      --panel: #171a22;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #edf2fa;
+      --muted: rgba(210, 220, 240, 0.62);
+      --accent: #7ce8d6;
+      --gold: #ffd485;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 36px;
+      user-select: none;
+    }
+
+    .back-home {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 20;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12px;
+    }
+
+    .back-home:hover { border-color: var(--accent); color: var(--accent); }
+
+    header {
+      text-align: center;
+      margin-top: 14px;
+      margin-bottom: 14px;
+    }
+
+    h1 { font-size: 20px; color: var(--accent); }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      max-width: 920px;
+    }
+
+    .divider { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.09); }
+    .btn.active { color: var(--accent); border-color: rgba(124, 232, 214, 0.45); background: rgba(124, 232, 214, 0.12); }
+    .btn.copy { background: var(--gold); color: #16130d; font-weight: 700; }
+    .btn.copy:hover { filter: brightness(1.06); }
+
+    .board-wrap {
+      background: #0b0d12;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      overflow-x: auto;
+      max-width: calc(100vw - 24px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    canvas#grid {
+      display: block;
+      cursor: crosshair;
+    }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <a class="back-home" href="../../index.html">← Salón</a>
+
+  <header>
+    <h1>▦ Pizarra de Diagramas ASCII</h1>
+    <div class="sub">Dibuja cajas, flechas y texto en Unicode limpio y cópialo recortado para READMEs o comentarios de código.</div>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn active" data-tool="box" type="button">┌─┐ Caja</button>
+    <button class="btn" data-tool="arrow" type="button">──▶ Flecha</button>
+    <button class="btn" data-tool="text" type="button">T Texto</button>
+    <button class="btn" data-tool="pen" type="button">✦ Lápiz</button>
+    <button class="btn" data-tool="erase" type="button">⌫ Borrar</button>
+    <div class="divider"></div>
+    <button class="btn" id="btnUndo" type="button">↶ Deshacer</button>
+    <button class="btn" id="btnSample" type="button">✧ Ejemplo</button>
+    <button class="btn" id="btnClear" type="button">✕ Limpiar</button>
+    <div class="divider"></div>
+    <button class="btn copy" id="btnCopy" type="button">📋 Copiar ASCII</button>
+  </div>
+
+  <div class="board-wrap">
+    <canvas id="grid"></canvas>
+  </div>
+
+  <div class="hint" id="hint">Herramienta Caja: arrastra sobre la cuadrícula para dibujar un rectángulo · En modo Texto, haz clic y escribe.</div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const COLS = 68;
+      const ROWS = 24;
+      const CW = 12;
+      const CH = 20;
+
+      const canvas = document.getElementById('grid');
+      const ctx = canvas.getContext('2d');
+      const toastEl = document.getElementById('toast');
+      const hintEl = document.getElementById('hint');
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = COLS * CW * dpr;
+      canvas.height = ROWS * CH * dpr;
+      canvas.style.width = `${COLS * CW}px`;
+      canvas.style.height = `${ROWS * CH}px`;
+
+      let grid = makeEmpty();
+      let undoStack = [];
+      let tool = 'box';
+      let dragging = false;
+      let startCell = null;
+      let curCell = null;
+      let textCursor = null;
+
+      function makeEmpty() {
+        return Array.from({ length: ROWS }, () => Array(COLS).fill(' '));
+      }
+
+      function cloneGrid(g) {
+        return g.map((row) => row.slice());
+      }
+
+      function pushUndo() {
+        undoStack.push(cloneGrid(grid));
+        if (undoStack.length > 40) undoStack.shift();
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2000);
+      }
+
+      function setChar(g, r, c, ch) {
+        if (r >= 0 && r < ROWS && c >= 0 && c < COLS) g[r][c] = ch;
+      }
+
+      function drawBoxOn(g, r1, c1, r2, c2) {
+        const top = Math.min(r1, r2);
+        const bot = Math.max(r1, r2);
+        const left = Math.min(c1, c2);
+        const right = Math.max(c1, c2);
+        if (right - left < 1 || bot - top < 1) return;
+
+        setChar(g, top, left, '┌');
+        setChar(g, top, right, '┐');
+        setChar(g, bot, left, '└');
+        setChar(g, bot, right, '┘');
+        for (let c = left + 1; c < right; c++) {
+          setChar(g, top, c, '─');
+          setChar(g, bot, c, '─');
+        }
+        for (let r = top + 1; r < bot; r++) {
+          setChar(g, r, left, '│');
+          setChar(g, r, right, '│');
+        }
+      }
+
+      function drawArrowOn(g, r1, c1, r2, c2) {
+        const dr = r2 - r1;
+        const dc = c2 - c1;
+        if (Math.abs(dc) >= Math.abs(dr)) {
+          const step = dc >= 0 ? 1 : -1;
+          for (let c = c1; c !== c2; c += step) setChar(g, r1, c, '─');
+          setChar(g, r1, c2, dc >= 0 ? '▶' : '◀');
+        } else {
+          const step = dr >= 0 ? 1 : -1;
+          for (let r = r1; r !== r2; r += step) setChar(g, r, c1, '│');
+          setChar(g, r2, c1, dr >= 0 ? '▼' : '▲');
+        }
+      }
+
+      function writeStr(g, r, c, str) {
+        for (let i = 0; i < str.length; i++) setChar(g, r, c + i, str[i]);
+      }
+
+      function loadSample() {
+        pushUndo();
+        grid = makeEmpty();
+        drawBoxOn(grid, 4, 4, 8, 20);
+        writeStr(grid, 6, 7, 'Usuario');
+        drawArrowOn(grid, 6, 21, 6, 27);
+
+        drawBoxOn(grid, 4, 28, 8, 44);
+        writeStr(grid, 6, 31, 'Servidor');
+        drawArrowOn(grid, 6, 45, 6, 51);
+
+        drawBoxOn(grid, 4, 52, 8, 64);
+        writeStr(grid, 6, 55, 'Base DB');
+
+        drawArrowOn(grid, 9, 36, 13, 36);
+        drawBoxOn(grid, 14, 26, 18, 46);
+        writeStr(grid, 16, 30, 'Caché local');
+        render();
+      }
+
+      function cellFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        const c = Math.max(0, Math.min(COLS - 1, Math.floor((e.clientX - rect.left) / CW)));
+        const r = Math.max(0, Math.min(ROWS - 1, Math.floor((e.clientY - rect.top) / CH)));
+        return { r, c };
+      }
+
+      function render() {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = '#0b0d12';
+        ctx.fillRect(0, 0, COLS * CW, ROWS * CH);
+
+        // Subtle grid dots
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            ctx.fillRect(c * CW + CW / 2, r * CH + CH / 2, 1, 1);
+          }
+        }
+
+        // Compose preview grid if dragging box/arrow
+        let view = grid;
+        if (dragging && startCell && curCell && (tool === 'box' || tool === 'arrow')) {
+          view = cloneGrid(grid);
+          if (tool === 'box') drawBoxOn(view, startCell.r, startCell.c, curCell.r, curCell.c);
+          else drawArrowOn(view, startCell.r, startCell.c, curCell.r, curCell.c);
+        }
+
+        // Draw characters
+        ctx.font = '15px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const ch = view[r][c];
+            if (ch === ' ') continue;
+            const isBox = '┌┐└┘─│▶◀▲▼'.includes(ch);
+            ctx.fillStyle = isBox ? '#7ce8d6' : '#ffd485';
+            ctx.fillText(ch, c * CW + CW * 0.5, r * CH + CH * 0.52);
+          }
+        }
+
+        // Text cursor
+        if (tool === 'text' && textCursor) {
+          ctx.strokeStyle = '#ffd485';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(textCursor.c * CW + 1, textCursor.r * CH + 1, CW - 2, CH - 2);
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const cell = cellFromEvent(e);
+        if (tool === 'text') {
+          textCursor = cell;
+          render();
+          return;
+        }
+        dragging = true;
+        startCell = cell;
+        curCell = cell;
+        pushUndo();
+        if (tool === 'pen') setChar(grid, cell.r, cell.c, '█');
+        else if (tool === 'erase') setChar(grid, cell.r, cell.c, ' ');
+        render();
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const cell = cellFromEvent(e);
+        curCell = cell;
+        if (tool === 'pen') setChar(grid, cell.r, cell.c, '█');
+        else if (tool === 'erase') setChar(grid, cell.r, cell.c, ' ');
+        render();
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false;
+        if (startCell && curCell) {
+          if (tool === 'box') drawBoxOn(grid, startCell.r, startCell.c, curCell.r, curCell.c);
+          else if (tool === 'arrow') drawArrowOn(grid, startCell.r, startCell.c, curCell.r, curCell.c);
+        }
+        startCell = null;
+        curCell = null;
+        render();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (undoStack.length) { grid = undoStack.pop(); render(); }
+          return;
+        }
+        if (tool !== 'text' || !textCursor) return;
+        if (e.key === 'Backspace') {
+          e.preventDefault();
+          pushUndo();
+          textCursor.c = Math.max(0, textCursor.c - 1);
+          setChar(grid, textCursor.r, textCursor.c, ' ');
+          render();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          textCursor.r = Math.min(ROWS - 1, textCursor.r + 1);
+          render();
+        } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
+          e.preventDefault();
+          pushUndo();
+          setChar(grid, textCursor.r, textCursor.c, e.key);
+          textCursor.c = Math.min(COLS - 1, textCursor.c + 1);
+          render();
+        }
+      });
+
+      document.querySelectorAll('[data-tool]').forEach((b) => {
+        b.addEventListener('click', () => {
+          tool = b.dataset.tool;
+          document.querySelectorAll('[data-tool]').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          if (tool !== 'text') textCursor = null;
+          render();
+        });
+      });
+
+      document.getElementById('btnUndo').addEventListener('click', () => {
+        if (undoStack.length) { grid = undoStack.pop(); render(); }
+      });
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        pushUndo();
+        grid = makeEmpty();
+        render();
+      });
+
+      document.getElementById('btnSample').addEventListener('click', loadSample);
+
+      document.getElementById('btnCopy').addEventListener('click', async () => {
+        // Trim empty outer rows/cols
+        let minR = ROWS, maxR = -1, minC = COLS, maxC = -1;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (grid[r][c] !== ' ') {
+              minR = Math.min(minR, r); maxR = Math.max(maxR, r);
+              minC = Math.min(minC, c); maxC = Math.max(maxC, c);
+            }
+          }
+        }
+        if (maxR < minR) { showToast('La pizarra está vacía'); return; }
+        const lines = [];
+        for (let r = minR; r <= maxR; r++) {
+          lines.push(grid[r].slice(minC, maxC + 1).join('').replace(/\s+$/, ''));
+        }
+        const out = lines.join('\n');
+        try {
+          await navigator.clipboard.writeText(out);
+          showToast('Diagrama ASCII copiado al portapapeles 📋');
+        } catch (_) {
+          showToast('No se pudo acceder al portapapeles');
+        }
+      });
+
+      loadSample();
+    })();
+  </script>
+</body>
+</html>

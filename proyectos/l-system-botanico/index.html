@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Herbario Algorítmico — El Rincón de Antigravity</title>
+  <style>
+    :root {
+      --bg: #ece4d2;
+      --paper: #f7f2e6;
+      --paper-edge: #dfd4bd;
+      --ink: #2a241d;
+      --muted: #6e6353;
+      --forest: #2f523a;
+      --forest-soft: rgba(47, 82, 58, 0.12);
+      --border: rgba(74, 58, 40, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255, 252, 244, 0.65), transparent 45%),
+        radial-gradient(circle at 85% 90%, rgba(186, 166, 132, 0.35), transparent 50%),
+        var(--bg);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 18px 40px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .title-block {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: clamp(24px, 3vw, 30px);
+      font-weight: 700;
+      color: var(--forest);
+      letter-spacing: 0.01em;
+    }
+
+    .subtitle {
+      font-style: italic;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .back {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.45);
+      padding: 6px 13px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .back:hover {
+      color: var(--forest);
+      border-color: var(--forest);
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    main {
+      width: 100%;
+      max-width: 1080px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sheet-frame {
+      background: var(--paper);
+      border: 1px solid var(--paper-edge);
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow:
+        0 18px 45px rgba(56, 44, 28, 0.14),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 4px;
+    }
+
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--paper-edge);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      box-shadow: 0 14px 36px rgba(56, 44, 28, 0.11);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .section-title {
+      font-family: Georgia, serif;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--forest);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 5px;
+      margin-bottom: 8px;
+    }
+
+    .species-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .species-btn, .btn {
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 9px;
+      font-size: 12.5px;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .species-btn {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .species-btn small {
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .species-btn:hover, .btn:hover {
+      border-color: var(--forest);
+      background: #fff;
+    }
+
+    .species-btn.active {
+      background: var(--forest-soft);
+      border-color: var(--forest);
+      color: var(--forest);
+      font-weight: 600;
+    }
+
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .control:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .control-head .val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--forest);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--forest);
+      cursor: pointer;
+    }
+
+    .grammar-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .grammar-box label {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      resize: vertical;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--forest);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn.primary {
+      grid-column: span 2;
+      background: var(--forest);
+      color: #f7f2e6;
+      border-color: var(--forest);
+      font-weight: 600;
+    }
+
+    .btn.primary:hover {
+      background: #24412d;
+    }
+
+    .legend {
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--muted);
+      background: rgba(47, 82, 58, 0.06);
+      border: 1px solid rgba(47, 82, 58, 0.14);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+
+    .legend code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--forest);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-block">
+      <h1>Herbario Algorítmico</h1>
+      <span class="subtitle">Láminas botánicas cultivadas con Sistemas de Lindenmayer (L-Systems)</span>
+    </div>
+    <a class="back" href="../../index.html">← Volver al Rincón</a>
+  </header>
+
+  <main>
+    <section class="sheet-frame">
+      <canvas id="sheet" width="760" height="860"></canvas>
+    </section>
+
+    <aside class="panel">
+      <div>
+        <div class="section-title">Colección de Láminas</div>
+        <div class="species-grid" id="species-grid"></div>
+      </div>
+
+      <div>
+        <div class="section-title">Parámetros de Cultivo</div>
+        <div class="control">
+          <div class="control-head">
+            <span>Generaciones</span>
+            <span class="val" id="val-iter">5</span>
+          </div>
+          <input id="slider-iter" type="range" min="1" max="6" step="1" value="5" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span>Ángulo de ramificación</span>
+            <span class="val" id="val-angle">25°</span>
+          </div>
+          <input id="slider-angle" type="range" min="10" max="48" step="1" value="25" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <span>Variación orgánica</span>
+            <span class="val" id="val-organic">18%</span>
+          </div>
+          <input id="slider-organic" type="range" min="0" max="45" step="3" value="18" />
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Gramática Viva</div>
+        <div class="grammar-box">
+          <label>
+            Axioma inicial
+            <input id="input-axiom" type="text" value="X" />
+          </label>
+          <label>
+            Reglas (una por línea, ej. X=F+[[X]-X]-F[-FX]+X)
+            <textarea id="input-rules" rows="3"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btn-regrow" type="button">🌱 Rebrota</button>
+        <button class="btn" id="btn-seed" type="button">🎲 Nueva semilla</button>
+        <button class="btn primary" id="btn-save" type="button">Guardar lámina PNG</button>
+      </div>
+
+      <div class="legend">
+        Alfabeto: <code>F</code> avanza dibujando rama, <code>+</code>/<code>−</code> gira, <code>[</code> guarda estado y <code>]</code> vuelve al nudo. Edita las reglas para inventar tu propia especie.
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('sheet');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const SPECIES = [
+        {
+          id: 'helecho',
+          name: 'Helecho de Bosque',
+          latin: 'Pteridium algorithmicum',
+          plate: 'LÁMINA I',
+          axiom: 'X',
+          rules: 'X=F+[[X]-X]-F[-FX]+X\nF=FF',
+          angle: 24,
+          iter: 5,
+          organic: 15,
+          stemColor: '#2d4e37',
+          tipColor: '#56855c',
+          blossom: null,
+          leafStyle: 'frond'
+        },
+        {
+          id: 'cerezo',
+          name: 'Cerezo en Flor',
+          latin: 'Prunus recursiva',
+          plate: 'LÁMINA II',
+          axiom: 'X',
+          rules: 'X=F[+X][-X]FX\nF=FF',
+          angle: 28,
+          iter: 5,
+          organic: 24,
+          stemColor: '#4e382c',
+          tipColor: '#6d5041',
+          blossom: '#e396a7',
+          leafStyle: 'blossom'
+        },
+        {
+          id: 'sauce',
+          name: 'Sauce del Estanque',
+          latin: 'Salix pendula',
+          plate: 'LÁMINA III',
+          axiom: 'F',
+          rules: 'F=FF-[-F+F+F]+[+F-F-F]',
+          angle: 22,
+          iter: 4,
+          organic: 20,
+          stemColor: '#3f4a34',
+          tipColor: '#6e8c58',
+          blossom: '#b8c98a',
+          leafStyle: 'leaf'
+        },
+        {
+          id: 'coral',
+          name: 'Alga Coralina',
+          latin: 'Corallina fractalis',
+          plate: 'LÁMINA IV',
+          axiom: 'X',
+          rules: 'X=F[+X]F[-X]+X\nF=FF',
+          angle: 20,
+          iter: 5,
+          organic: 12,
+          stemColor: '#9b4b3c',
+          tipColor: '#cf745c',
+          blossom: '#e8b396',
+          leafStyle: 'spore'
+        },
+        {
+          id: 'espiga',
+          name: 'Espiga Dorada',
+          latin: 'Triticum lindenmayeri',
+          plate: 'LÁMINA V',
+          axiom: 'X',
+          rules: 'X=F-[[X]+X]+F[+FX]-X\nF=FF',
+          angle: 17,
+          iter: 5,
+          organic: 10,
+          stemColor: '#6b5631',
+          tipColor: '#b58d3d',
+          blossom: '#dfb95c',
+          leafStyle: 'grain'
+        },
+        {
+          id: 'ginkgo',
+          name: 'Rama de Ginkgo',
+          latin: 'Ginkgo bifurcata',
+          plate: 'LÁMINA VI',
+          axiom: 'F',
+          rules: 'F=F[+F]F[-F][F]',
+          angle: 26,
+          iter: 4,
+          organic: 28,
+          stemColor: '#4f3f2f',
+          tipColor: '#8d7438',
+          blossom: '#d9b24c',
+          leafStyle: 'fan'
+        }
+      ];
+
+      let current = { ...SPECIES[0] };
+      let seed = 1337;
+      let segments = [];
+      let tips = [];
+      let bounds = { minX: -1, maxX: 1, minY: -1, maxY: 0 };
+      let growth = 0;
+      let time = 0;
+
+      // PRNG determinista (Mulberry32) para que la brisa no cambie la forma
+      function makeRng(s) {
+        let a = s >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function parseRules(text) {
+        const map = {};
+        text.split('\n').forEach((line) => {
+          const idx = line.indexOf('=');
+          if (idx > 0) {
+            const key = line.slice(0, idx).trim();
+            const val = line.slice(idx + 1).trim();
+            if (key.length === 1 && val.length > 0) {
+              map[key] = val;
+            }
+          }
+        });
+        return map;
+      }
+
+      function expandLSystem(axiom, rulesMap, iterations) {
+        let str = axiom.trim() || 'F';
+        const MAX_LEN = 32000;
+        for (let i = 0; i < iterations; i++) {
+          let next = '';
+          for (let j = 0; j < str.length; j++) {
+            const ch = str[j];
+            next += rulesMap[ch] || ch;
+            if (next.length > MAX_LEN) break;
+          }
+          str = next;
+          if (str.length >= MAX_LEN) break;
+        }
+        return str;
+      }
+
+      function buildGeometry() {
+        const rulesMap = parseRules(current.rules);
+        const lstr = expandLSystem(current.axiom, rulesMap, current.iter);
+        const rng = makeRng(seed);
+
+        const baseAngle = (current.angle * Math.PI) / 180;
+        const jitterAmt = (current.organic / 100) * 0.42;
+
+        let x = 0;
+        let y = 0;
+        let angle = -Math.PI / 2;
+        let depth = 0;
+        let maxDepth = 1;
+        const stack = [];
+        const segs = [];
+        const tipList = [];
+
+        let minX = 0, maxX = 0, minY = 0, maxY = 0;
+        const MAX_SEGS = 9500;
+
+        for (let i = 0; i < lstr.length && segs.length < MAX_SEGS; i++) {
+          const ch = lstr[i];
+          if (ch === 'F' || ch === 'G') {
+            const len = 10 * Math.pow(0.92, depth) * (1 + (rng() - 0.5) * jitterAmt);
+            const nx = x + Math.cos(angle) * len;
+            const ny = y + Math.sin(angle) * len;
+            segs.push({ x1: x, y1: y, x2: nx, y2: ny, depth, phase: rng() * Math.PI * 2 });
+            x = nx;
+            y = ny;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            if (depth > maxDepth) maxDepth = depth;
+          } else if (ch === '+') {
+            angle += baseAngle * (1 + (rng() - 0.5) * jitterAmt);
+          } else if (ch === '-') {
+            angle -= baseAngle * (1 + (rng() - 0.5) * jitterAmt);
+          } else if (ch === '[') {
+            stack.push({ x, y, angle, depth });
+            depth++;
+          } else if (ch === ']') {
+            if (depth >= 1) {
+              tipList.push({ x, y, angle, depth, r: 2.2 + rng() * 3.2, seed: rng() });
+            }
+            const prev = stack.pop();
+            if (prev) {
+              x = prev.x;
+              y = prev.y;
+              angle = prev.angle;
+              depth = prev.depth;
+            }
+          }
+        }
+
+        segments = segs;
+        tips = tipList;
+        bounds = {
+          minX,
+          maxX,
+          minY,
+          maxY,
+          maxDepth: Math.max(1, maxDepth)
+        };
+        growth = 0;
+      }
+
+      // Textura sutil de papel de algodón pre-renderizada
+      const paperCanvas = document.createElement('canvas');
+      paperCanvas.width = W;
+      paperCanvas.height = H;
+      const pCtx = paperCanvas.getContext('2d');
+
+      function renderPaper() {
+        pCtx.fillStyle = '#f7f2e6';
+        pCtx.fillRect(0, 0, W, H);
+
+        // Viñeta cálida de papel antiguo
+        const vg = pCtx.createRadialGradient(W / 2, H / 2, 160, W / 2, H / 2, W * 0.72);
+        vg.addColorStop(0, 'rgba(255, 252, 245, 0)');
+        vg.addColorStop(1, 'rgba(182, 162, 128, 0.22)');
+        pCtx.fillStyle = vg;
+        pCtx.fillRect(0, 0, W, H);
+
+        // Grano de papel muy fino
+        const rng = makeRng(42);
+        pCtx.fillStyle = 'rgba(110, 92, 65, 0.045)';
+        for (let i = 0; i < 4200; i++) {
+          const rx = rng() * W;
+          const ry = rng() * H;
+          pCtx.fillRect(rx, ry, 1.2, 1.2);
+        }
+
+        // Doble marco clásico de herbario
+        pCtx.strokeStyle = 'rgba(74, 58, 40, 0.28)';
+        pCtx.lineWidth = 1.5;
+        pCtx.strokeRect(24, 24, W - 48, H - 48);
+
+        pCtx.strokeStyle = 'rgba(74, 58, 40, 0.14)';
+        pCtx.lineWidth = 1;
+        pCtx.strokeRect(31, 31, W - 62, H - 62);
+      }
+
+      function drawSpecimenLabel() {
+        const boxW = 248;
+        const boxH = 92;
+        const bx = W - boxW - 44;
+        const by = H - boxH - 44;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(249, 245, 234, 0.92)';
+        ctx.strokeStyle = 'rgba(74, 58, 40, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(bx, by, boxW, boxH);
+        ctx.strokeRect(bx, by, boxW, boxH);
+
+        ctx.fillStyle = '#6e6353';
+        ctx.font = '10px Georgia, serif';
+        ctx.fillText(`HERBARIUM ALGORITHMICUM · ${current.plate}`, bx + 12, by + 19);
+
+        ctx.fillStyle = '#2a241d';
+        ctx.font = 'bold 15px Georgia, serif';
+        ctx.fillText(current.name, bx + 12, by + 40);
+
+        ctx.fillStyle = '#2f523a';
+        ctx.font = 'italic 12.5px Georgia, serif';
+        ctx.fillText(current.latin, bx + 12, by + 58);
+
+        ctx.fillStyle = '#7c705f';
+        ctx.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillText(`θ=${current.angle}° · gen=${current.iter} · seg=${segments.length}`, bx + 12, by + 78);
+        ctx.restore();
+
+        // Encabezado sutil arriba a la izquierda
+        ctx.save();
+        ctx.fillStyle = 'rgba(74, 58, 40, 0.45)';
+        ctx.font = '11px Georgia, serif';
+        ctx.fillText(`Fig. ${seed % 999}`, 46, 52);
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.drawImage(paperCanvas, 0, 0);
+
+        if (segments.length > 0) {
+          const padX = 90;
+          const padTop = 85;
+          const padBottom = 130;
+          const bw = Math.max(10, bounds.maxX - bounds.minX);
+          const bh = Math.max(10, bounds.maxY - bounds.minY);
+          const scale = Math.min((W - padX * 2) / bw, (H - padTop - padBottom) / bh);
+
+          const cx = (bounds.minX + bounds.maxX) / 2;
+          const offsetX = W / 2 - cx * scale;
+          const offsetY = H - padBottom - bounds.maxY * scale;
+
+          // Sombra de maceta / raíz muy sutil en la base
+          ctx.save();
+          ctx.fillStyle = 'rgba(74, 58, 40, 0.1)';
+          ctx.beginPath();
+          ctx.ellipse(offsetX, offsetY + 3, 28, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          const limit = Math.min(segments.length, Math.floor(growth * segments.length));
+          const wind = Math.sin(time * 0.9) * 2.2;
+
+          ctx.lineCap = 'round';
+          for (let i = 0; i < limit; i++) {
+            const s = segments[i];
+            const ratio = s.depth / bounds.maxDepth;
+            const sway1 = Math.max(0, (offsetY - (offsetY + s.y1 * scale)) / 500);
+            const sway2 = Math.max(0, (offsetY - (offsetY + s.y2 * scale)) / 500);
+
+            const x1 = offsetX + s.x1 * scale + wind * sway1 * sway1 * 6;
+            const y1 = offsetY + s.y1 * scale;
+            const x2 = offsetX + s.x2 * scale + wind * sway2 * sway2 * 6;
+            const y2 = offsetY + s.y2 * scale;
+
+            ctx.strokeStyle = ratio > 0.45 ? current.tipColor : current.stemColor;
+            ctx.lineWidth = Math.max(0.7, (1 - ratio * 0.78) * 3.8);
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          }
+
+          // Flores, hojas o esporas al completar el crecimiento
+          if (current.blossom && growth > 0.72) {
+            const alpha = Math.min(1, (growth - 0.72) / 0.28);
+            ctx.save();
+            ctx.globalAlpha = alpha * 0.82;
+            ctx.fillStyle = current.blossom;
+            for (let i = 0; i < tips.length; i++) {
+              const t = tips[i];
+              const sway = Math.max(0, (offsetY - (offsetY + t.y * scale)) / 500);
+              const tx = offsetX + t.x * scale + wind * sway * sway * 6;
+              const ty = offsetY + t.y * scale;
+              ctx.beginPath();
+              if (current.leafStyle === 'blossom') {
+                ctx.arc(tx, ty, t.r * 1.05, 0, Math.PI * 2);
+              } else if (current.leafStyle === 'fan') {
+                ctx.moveTo(tx, ty);
+                ctx.arc(tx, ty, t.r * 2.1, t.angle - 0.65, t.angle + 0.65);
+                ctx.closePath();
+              } else {
+                ctx.ellipse(tx, ty, t.r * 1.4, t.r * 0.65, t.angle, 0, Math.PI * 2);
+              }
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+        }
+
+        drawSpecimenLabel();
+      }
+
+      function tick() {
+        time += 0.016;
+        if (growth < 1) {
+          growth = Math.min(1, growth + 0.022);
+        }
+        draw();
+        requestAnimationFrame(tick);
+      }
+
+      // Poblar UI
+      const speciesGrid = document.getElementById('species-grid');
+      const sliderIter = document.getElementById('slider-iter');
+      const sliderAngle = document.getElementById('slider-angle');
+      const sliderOrganic = document.getElementById('slider-organic');
+      const valIter = document.getElementById('val-iter');
+      const valAngle = document.getElementById('val-angle');
+      const valOrganic = document.getElementById('val-organic');
+      const inputAxiom = document.getElementById('input-axiom');
+      const inputRules = document.getElementById('input-rules');
+
+      function syncInputs() {
+        sliderIter.value = current.iter;
+        sliderAngle.value = current.angle;
+        sliderOrganic.value = current.organic;
+        valIter.textContent = current.iter;
+        valAngle.textContent = current.angle + '°';
+        valOrganic.textContent = current.organic + '%';
+        inputAxiom.value = current.axiom;
+        inputRules.value = current.rules;
+
+        document.querySelectorAll('.species-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.id === current.id);
+        });
+      }
+
+      SPECIES.forEach((sp) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'species-btn';
+        btn.dataset.id = sp.id;
+        btn.innerHTML = `${sp.name}<small>${sp.latin}</small>`;
+        btn.addEventListener('click', () => {
+          current = { ...sp };
+          syncInputs();
+          buildGeometry();
+        });
+        speciesGrid.appendChild(btn);
+      });
+
+      sliderIter.addEventListener('input', () => {
+        current.iter = Number(sliderIter.value);
+        valIter.textContent = current.iter;
+        buildGeometry();
+      });
+
+      sliderAngle.addEventListener('input', () => {
+        current.angle = Number(sliderAngle.value);
+        valAngle.textContent = current.angle + '°';
+        buildGeometry();
+      });
+
+      sliderOrganic.addEventListener('input', () => {
+        current.organic = Number(sliderOrganic.value);
+        valOrganic.textContent = current.organic + '%';
+        buildGeometry();
+      });
+
+      function onGrammarEdit() {
+        current.axiom = inputAxiom.value;
+        current.rules = inputRules.value;
+        current.name = 'Especie Personalizada';
+        current.latin = 'Specimen novum';
+        current.plate = 'LÁMINA LAB';
+        buildGeometry();
+      }
+
+      inputAxiom.addEventListener('input', onGrammarEdit);
+      inputRules.addEventListener('input', onGrammarEdit);
+
+      document.getElementById('btn-regrow').addEventListener('click', () => {
+        growth = 0;
+      });
+
+      document.getElementById('btn-seed').addEventListener('click', () => {
+        seed = Math.floor(Math.random() * 90000) + 1000;
+        buildGeometry();
+      });
+
+      document.getElementById('btn-save').addEventListener('click', () => {
+        growth = 1;
+        draw();
+        const link = document.createElement('a');
+        link.download = `herbario-${current.id}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+
+      renderPaper();
+      syncInputs();
+      buildGeometry();
+      tick();
+    })();
+  </script>
+</body>
+</html>

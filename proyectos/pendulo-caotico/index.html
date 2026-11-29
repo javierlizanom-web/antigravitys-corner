@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Péndulo Doble Caótico — El Rincón de Antigravity</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f6f2e9'/%3E%3Cline x1='32' y1='14' x2='20' y2='34' stroke='%231d242e' stroke-width='3'/%3E%3Cline x1='20' y1='34' x2='44' y2='46' stroke='%23d95b43' stroke-width='3'/%3E%3Ccircle cx='20' cy='34' r='4.5' fill='%231d242e'/%3E%3Ccircle cx='44' cy='46' r='5' fill='%231f7a7c'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --paper: #f6f2e9;
+      --panel: rgba(255, 253, 248, 0.86);
+      --ink: #1d242e;
+      --muted: #5f6875;
+      --border: rgba(29, 36, 46, 0.14);
+      --coral: #d95b43;
+      --cyan: #1f7a7c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    canvas#sim {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    .back-home {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 25;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      backdrop-filter: blur(10px);
+    }
+
+    .back-home:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 28px rgba(29, 36, 46, 0.08);
+    }
+
+    .brand {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 0 8px 0 6px;
+      white-space: nowrap;
+    }
+
+    .divider { width: 1px; height: 18px; background: var(--border); }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover { color: var(--ink); background: rgba(29, 36, 46, 0.06); }
+    .btn.active { color: var(--cyan); background: rgba(31, 122, 124, 0.12); border-color: rgba(31, 122, 124, 0.32); }
+
+    .hint-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    @media (max-width: 720px) {
+      .hint-bar { display: none; }
+      .top-bar { top: auto; bottom: 14px; max-width: calc(100vw - 24px); overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sim"></canvas>
+
+  <a class="back-home" href="../../index.html">← Salón</a>
+
+  <div class="top-bar">
+    <div class="brand">🦋 Péndulo Caótico (RK4)</div>
+    <div class="divider"></div>
+    <button class="btn active" id="btnTwin" type="button" title="Mostrar dos péndulos separados solo 0.001 rad">Gemelo (Δ0.001)</button>
+    <button class="btn" id="btnGrav" type="button">G: Tierra</button>
+    <button class="btn" id="btnRelaunch" type="button">↻ Relanzar</button>
+    <button class="btn" id="btnClear" type="button">◌ Limpiar tinta</button>
+    <button class="btn" id="btnPng" type="button">⬇ PNG</button>
+  </div>
+
+  <div class="hint-bar">
+    <span class="dot" style="background:var(--coral);"></span>Péndulo A vs
+    <span class="dot" style="background:var(--cyan); margin-left:6px;"></span>Péndulo B (+0.001 rad) · Observa cómo el efecto mariposa los separa con el tiempo.
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('sim');
+      const ctx = canvas.getContext('2d');
+      const trailCanvas = document.createElement('canvas');
+      const tctx = trailCanvas.getContext('2d');
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const GRAVS = [
+        { name: 'Tierra', g: 9.81 },
+        { name: 'Luna', g: 2.8 },
+        { name: 'Júpiter', g: 21.0 },
+      ];
+      let gravIdx = 0;
+      let twinMode = true;
+
+      const L1 = 1.0, L2 = 1.0, M1 = 1.0, M2 = 1.0;
+      let pendA, pendB;
+
+      function makeState(a1, a2) {
+        return { a1, a2, w1: 0, w2: 0, prevX: null, prevY: null };
+      }
+
+      function relaunch() {
+        const base1 = Math.PI * (0.62 + Math.random() * 0.28);
+        const base2 = Math.PI * (0.55 + Math.random() * 0.35);
+        pendA = makeState(base1, base2);
+        pendB = makeState(base1 + 0.001, base2);
+        clearTrails();
+      }
+
+      function clearTrails() {
+        tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        tctx.fillStyle = '#f6f2e9';
+        tctx.fillRect(0, 0, W, H);
+      }
+
+      // Double pendulum derivatives
+      function deriv(s, g) {
+        const { a1, a2, w1, w2 } = s;
+        const delta = a1 - a2;
+        const sinD = Math.sin(delta);
+        const cosD = Math.cos(delta);
+        const denom1 = (2 * M1 + M2 - M2 * Math.cos(2 * delta));
+        const dw1 = (
+          -g * (2 * M1 + M2) * Math.sin(a1)
+          - M2 * g * Math.sin(a1 - 2 * a2)
+          - 2 * sinD * M2 * (w2 * w2 * L2 + w1 * w1 * L1 * cosD)
+        ) / (L1 * denom1);
+
+        const dw2 = (
+          2 * sinD * (
+            w1 * w1 * L1 * (M1 + M2)
+            + g * (M1 + M2) * Math.cos(a1)
+            + w2 * w2 * L2 * M2 * cosD
+          )
+        ) / (L2 * denom1);
+
+        return { da1: w1, da2: w2, dw1, dw2 };
+      }
+
+      // RK4 integrator for stable, accurate chaos
+      function stepRK4(s, dt, g) {
+        const k1 = deriv(s, g);
+        const s2 = {
+          a1: s.a1 + k1.da1 * dt * 0.5, a2: s.a2 + k1.da2 * dt * 0.5,
+          w1: s.w1 + k1.dw1 * dt * 0.5, w2: s.w2 + k1.dw2 * dt * 0.5,
+        };
+        const k2 = deriv(s2, g);
+        const s3 = {
+          a1: s.a1 + k2.da1 * dt * 0.5, a2: s.a2 + k2.da2 * dt * 0.5,
+          w1: s.w1 + k2.dw1 * dt * 0.5, w2: s.w2 + k2.dw2 * dt * 0.5,
+        };
+        const k3 = deriv(s3, g);
+        const s4 = {
+          a1: s.a1 + k3.da1 * dt, a2: s.a2 + k3.da2 * dt,
+          w1: s.w1 + k3.dw1 * dt, w2: s.w2 + k3.dw2 * dt,
+        };
+        const k4 = deriv(s4, g);
+
+        s.a1 += (dt / 6) * (k1.da1 + 2 * k2.da1 + 2 * k3.da1 + k4.da1);
+        s.a2 += (dt / 6) * (k1.da2 + 2 * k2.da2 + 2 * k3.da2 + k4.da2);
+        s.w1 += (dt / 6) * (k1.dw1 + 2 * k2.dw1 + 2 * k3.dw1 + k4.dw1);
+        s.w2 += (dt / 6) * (k1.dw2 + 2 * k2.dw2 + 2 * k3.dw2 + k4.dw2);
+      }
+
+      function coords(s) {
+        const ox = W * 0.5;
+        const oy = H * 0.42;
+        const scale = Math.min(W, H) * 0.21;
+        const x1 = ox + Math.sin(s.a1) * scale;
+        const y1 = oy + Math.cos(s.a1) * scale;
+        const x2 = x1 + Math.sin(s.a2) * scale;
+        const y2 = y1 + Math.cos(s.a2) * scale;
+        return { ox, oy, x1, y1, x2, y2 };
+      }
+
+      function drawInk(s, color) {
+        const c = coords(s);
+        if (s.prevX !== null) {
+          tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          tctx.strokeStyle = color;
+          tctx.lineWidth = 1.6;
+          tctx.lineCap = 'round';
+          tctx.beginPath();
+          tctx.moveTo(s.prevX, s.prevY);
+          tctx.lineTo(c.x2, c.y2);
+          tctx.stroke();
+        }
+        s.prevX = c.x2;
+        s.prevY = c.y2;
+      }
+
+      function drawArm(s, color, alpha = 1) {
+        const c = coords(s);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = '#1d242e';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(c.ox, c.oy);
+        ctx.lineTo(c.x1, c.y1);
+        ctx.lineTo(c.x2, c.y2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#1d242e';
+        ctx.beginPath(); ctx.arc(c.ox, c.oy, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(c.x1, c.y1, 6, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(c.x2, c.y2, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      let lastTime = 0;
+      function loop(now) {
+        const dt = Math.min(0.03, (now - lastTime) * 0.001 || 0.016);
+        lastTime = now;
+
+        const g = GRAVS[gravIdx].g;
+        const sub = 4;
+        for (let k = 0; k < sub; k++) {
+          stepRK4(pendA, (dt * 1.4) / sub, g);
+          drawInk(pendA, 'rgba(217, 91, 67, 0.42)');
+          if (twinMode) {
+            stepRK4(pendB, (dt * 1.4) / sub, g);
+            drawInk(pendB, 'rgba(31, 122, 124, 0.42)');
+          }
+        }
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.drawImage(trailCanvas, 0, 0, W, H);
+        if (twinMode) drawArm(pendB, '#1f7a7c', 0.72);
+        drawArm(pendA, '#d95b43', 1);
+
+        requestAnimationFrame(loop);
+      }
+
+      // Controls
+      const btnTwin = document.getElementById('btnTwin');
+      const btnGrav = document.getElementById('btnGrav');
+      document.getElementById('btnRelaunch').addEventListener('click', relaunch);
+      document.getElementById('btnClear').addEventListener('click', clearTrails);
+
+      btnTwin.addEventListener('click', () => {
+        twinMode = !twinMode;
+        btnTwin.classList.toggle('active', twinMode);
+        relaunch();
+      });
+
+      btnGrav.addEventListener('click', () => {
+        gravIdx = (gravIdx + 1) % GRAVS.length;
+        btnGrav.textContent = `G: ${GRAVS[gravIdx].name}`;
+      });
+
+      document.getElementById('btnPng').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.download = 'pendulo-caotico.png';
+        a.href = trailCanvas.toDataURL('image/png');
+        a.click();
+      });
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        trailCanvas.width = Math.floor(W * dpr);
+        trailCanvas.height = Math.floor(H * dpr);
+        clearTrails();
+        if (pendA) { pendA.prevX = null; pendA.prevY = null; }
+        if (pendB) { pendB.prevX = null; pendB.prevY = null; }
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      relaunch();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

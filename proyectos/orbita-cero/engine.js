@@ -533,15 +533,43 @@
       ctx.arc(p.x, p.y, p.r * 2.15, 0, Math.PI * 2);
       ctx.fill();
 
-      // Cuerpo del planeta con iluminación suave
-      const bodyGrad = ctx.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.1, p.x, p.y, p.r);
-      bodyGrad.addColorStop(0, p.glow);
-      bodyGrad.addColorStop(0.42, p.color);
-      bodyGrad.addColorStop(1, '#0b1020');
-      ctx.fillStyle = bodyGrad;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
+      // Cuerpo del planeta con iluminación suave (o singularidad con disco de acreción)
+      if (p.isBlackHole) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(frame * 0.015);
+        ctx.strokeStyle = 'rgba(255, 196, 112, 0.55)';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r * 2.1, p.r * 0.62, 0.35, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(182, 136, 255, 0.42)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r * 1.65, p.r * 0.48, -0.25, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#03040a';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffd485';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r + 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        const bodyGrad = ctx.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.1, p.x, p.y, p.r);
+        bodyGrad.addColorStop(0, p.glow);
+        bodyGrad.addColorStop(0.42, p.color);
+        bodyGrad.addColorStop(1, '#0b1020');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Plataforma de aterrizaje (arco dorado iluminado)
       if (p.padAngle !== undefined) {
@@ -711,7 +739,20 @@
     ui.btnSound.title = next ? 'Silenciar sonido' : 'Activar sonido';
   });
 
-  loadLevel(0);
+  let startLevelIdx = 0;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('custom') === '1') {
+      const customRaw = localStorage.getItem('orbita_custom_level');
+      if (customRaw) {
+        const customLvl = JSON.parse(customRaw);
+        window.ORBITA_LEVELS.push(customLvl);
+        startLevelIdx = window.ORBITA_LEVELS.length - 1;
+      }
+    }
+  } catch (_) {}
+
+  loadLevel(startLevelIdx);
 
   function loop() {
     frame += 1;
