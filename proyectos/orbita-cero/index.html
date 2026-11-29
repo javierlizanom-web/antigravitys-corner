@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Órbita Cero · El Rincón de Antigravity</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div class="hud">
+    <div class="top-row">
+      <div class="sector-card">
+        <h1 id="hud-sector">Sector 01 · Primer Impulso</h1>
+        <p id="hud-hint">Usa W/↑ para propulsarte y A/D para girar.</p>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span>Combustible <strong id="fuel-txt">100%</strong></span>
+          <div class="fuel-track"><div class="fuel-fill" id="fuel-fill"></div></div>
+        </div>
+        <div class="metric">
+          <span>Velocidad</span>
+          <strong id="speed-txt">0.00</strong>
+        </div>
+        <div class="metric">
+          <span>Balizas</span>
+          <strong id="beacons-txt">0/1</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-row">
+      <div class="level-bar" id="level-bar" aria-label="Selector de sectores"></div>
+      <div class="keys-hint">W/↑ Propulsar · A/D Girar · S/↓ Freno suave · R Reiniciar · P Pausa</div>
+      <div class="quick-actions">
+        <button class="icon-btn" id="btn-reset" type="button" title="Reiniciar sector (R)">↻</button>
+        <button class="icon-btn" id="btn-pause" type="button" title="Pausa (P)">⏸</button>
+        <button class="icon-btn" id="btn-sound" type="button" title="Silenciar sonido">♪</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="overlay">
+    <div class="modal">
+      <div class="modal-badge" id="ov-badge">Sector completado</div>
+      <h2 id="ov-title">¡Aterrizaje perfecto!</h2>
+      <p id="ov-body">Siguiente sistema listo.</p>
+      <div class="modal-actions">
+        <button class="cta" id="ov-primary" type="button">Siguiente sector →</button>
+        <button class="cta secondary" id="ov-secondary" type="button">↻ Repetir</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./audio.js"></script>
+  <script src="./levels.js"></script>
+  <script src="./engine.js"></script>
+
+  <a href="../../index.html" class="agy-back-home" title="Volver al Salón de Antigravity">← Salón</a>
+  <style>
+    .agy-back-home {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      text-decoration: none;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(226, 236, 255, 0.78);
+      background: rgba(12, 17, 34, 0.68);
+      border: 1px solid rgba(186, 210, 255, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: opacity 0.35s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .agy-back-home:hover {
+      background: rgba(24, 34, 64, 0.88);
+      color: #d8fff8;
+      border-color: rgba(124, 232, 214, 0.45);
+    }
+    body.zen .agy-back-home { opacity: 0; pointer-events: none; }
+  </style>
+</body>
+</html>

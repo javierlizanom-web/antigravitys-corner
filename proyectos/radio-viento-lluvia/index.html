@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radio de Viento y Lluvia · El Rincón de Antigravity</title>
+  <style>
+    :root {
+      --bg-1: #070a14;
+      --bg-2: #10172b;
+      --panel: rgba(16, 22, 42, 0.74);
+      --border: rgba(190, 212, 255, 0.14);
+      --text: #eef2ff;
+      --muted: rgba(210, 222, 255, 0.64);
+      --accent: #7ce8d6;
+      --amber: #ffcb77;
+      --violet: #b996ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(74, 118, 178, 0.2), transparent 45%),
+        radial-gradient(circle at 80% 82%, rgba(132, 82, 168, 0.16), transparent 48%),
+        linear-gradient(160deg, var(--bg-2) 0%, var(--bg-1) 68%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    .console {
+      width: 100%;
+      max-width: 680px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 26px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .title-group h1 {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .led {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .led.on {
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+    }
+
+    .title-group p {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .power-btn {
+      appearance: none;
+      border: 1px solid rgba(124, 232, 214, 0.45);
+      background: rgba(124, 232, 214, 0.14);
+      color: #d7fff8;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.12s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .power-btn:hover {
+      background: rgba(124, 232, 214, 0.24);
+    }
+
+    .power-btn:active {
+      transform: scale(0.97);
+    }
+
+    .power-btn.active {
+      background: rgba(255, 203, 119, 0.18);
+      border-color: rgba(255, 203, 119, 0.55);
+      color: #fff0cf;
+    }
+
+    .scope-wrap {
+      position: relative;
+      height: 86px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(6, 9, 18, 0.72);
+      border: 1px solid rgba(190, 212, 255, 0.12);
+      margin-bottom: 18px;
+    }
+
+    canvas#scope {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .scope-label {
+      position: absolute;
+      top: 9px;
+      right: 12px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(210, 222, 255, 0.42);
+      pointer-events: none;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1px solid rgba(190, 212, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .preset-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(190, 212, 255, 0.28);
+    }
+
+    .preset-btn.selected {
+      background: rgba(124, 232, 214, 0.14);
+      border-color: rgba(124, 232, 214, 0.45);
+      color: #d6fff8;
+    }
+
+    .channels {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .channel {
+      display: grid;
+      grid-template-columns: 160px 1fr 42px;
+      align-items: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(190, 212, 255, 0.08);
+      border-radius: 14px;
+      padding: 11px 14px;
+    }
+
+    .ch-name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .ch-icon {
+      font-size: 16px;
+      width: 22px;
+      text-align: center;
+    }
+
+    .ch-val {
+      text-align: right;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(124, 232, 214, 0.55);
+      border: 2px solid #0c1324;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(190, 212, 255, 0.1);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .master {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 210px;
+    }
+
+    .master input[type="range"]::-webkit-slider-thumb {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(255, 203, 119, 0.5);
+    }
+
+    @media (max-width: 560px) {
+      .channel {
+        grid-template-columns: 1fr 40px;
+        gap: 8px;
+      }
+      .ch-name {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="console">
+    <div class="header">
+      <div class="title-group">
+        <h1><span class="led" id="led"></span> Radio de Viento y Lluvia</h1>
+        <p>Paisajes sonoros generados en directo (100% Web Audio, sin archivos externos).</p>
+      </div>
+      <button class="power-btn" id="btn-power" type="button">▶ Encender</button>
+    </div>
+
+    <div class="scope-wrap">
+      <canvas id="scope"></canvas>
+      <div class="scope-label" id="scope-status">En espera</div>
+    </div>
+
+    <div class="presets" id="presets">
+      <button class="preset-btn selected" data-preset="study" type="button">🌧 Noche de estudio</button>
+      <button class="preset-btn" data-preset="cabin" type="button">🔥 Cabaña con chimenea</button>
+      <button class="preset-btn" data-preset="coast" type="button">🌊 Costa de madrugada</button>
+      <button class="preset-btn" data-preset="orbit" type="button">✦ Estación orbital</button>
+      <button class="preset-btn" data-preset="mute" type="button">◌ Silencio</button>
+    </div>
+
+    <div class="channels" id="channels">
+      <div class="channel">
+        <div class="ch-name"><span class="ch-icon">🌧</span> Lluvia fina</div>
+        <input type="range" min="0" max="100" value="62" data-ch="rain" />
+        <div class="ch-val" data-val="rain">62%</div>
+      </div>
+      <div class="channel">
+        <div class="ch-name"><span class="ch-icon">🌬</span> Viento nocturno</div>
+        <input type="range" min="0" max="100" value="32" data-ch="wind" />
+        <div class="ch-val" data-val="wind">32%</div>
+      </div>
+      <div class="channel">
+        <div class="ch-name"><span class="ch-icon">🔥</span> Chimenea</div>
+        <input type="range" min="0" max="100" value="20" data-ch="fire" />
+        <div class="ch-val" data-val="fire">20%</div>
+      </div>
+      <div class="channel">
+        <div class="ch-name"><span class="ch-icon">🌊</span> Olas lejanas</div>
+        <input type="range" min="0" max="100" value="0" data-ch="waves" />
+        <div class="ch-val" data-val="waves">0%</div>
+      </div>
+      <div class="channel">
+        <div class="ch-name"><span class="ch-icon">✦</span> Dron cálido</div>
+        <input type="range" min="0" max="100" value="18" data-ch="drone" />
+        <div class="ch-val" data-val="drone">18%</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="master">
+        <span>Volumen</span>
+        <input type="range" id="master-vol" min="0" max="100" value="70" />
+        <span id="master-val">70%</span>
+      </div>
+      <span>El Rincón de Antigravity · 100% offline</span>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const PRESETS = {
+        study: { rain: 62, wind: 32, fire: 20, waves: 0,  drone: 18 },
+        cabin: { rain: 48, wind: 22, fire: 74, waves: 0,  drone: 10 },
+        coast: { rain: 14, wind: 42, fire: 0,  waves: 76, drone: 16 },
+        orbit: { rain: 0,  wind: 30, fire: 0,  waves: 18, drone: 68 },
+        mute:  { rain: 0,  wind: 0,  fire: 0,  waves: 0,  drone: 0  },
+      };
+
+      const state = {
+        on: false,
+        master: 0.7,
+        levels: { ...PRESETS.study },
+      };
+
+      const led = document.getElementById('led');
+      const btnPower = document.getElementById('btn-power');
+      const scopeStatus = document.getElementById('scope-status');
+      const masterSlider = document.getElementById('master-vol');
+      const masterVal = document.getElementById('master-val');
+      const scopeCanvas = document.getElementById('scope');
+      const sctx = scopeCanvas.getContext('2d');
+
+      let ac = null;
+      let masterGain = null;
+      let analyser = null;
+      let chGains = {};
+      let crackleTimer = null;
+
+      function createNoiseBuffer(audioCtx, type = 'pink', seconds = 4) {
+        const sr = audioCtx.sampleRate;
+        const length = sr * seconds;
+        const buffer = audioCtx.createBuffer(1, length, sr);
+        const data = buffer.getChannelData(0);
+
+        if (type === 'pink') {
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+            b6 = white * 0.115926;
+          }
+        } else {
+          // Ruido marrón suave
+          let last = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            last = (last + 0.02 * white) / 1.02;
+            data[i] = last * 2.6;
+          }
+        }
+
+        // Crossfade en los extremos para bucle sin saltos
+        const fade = Math.floor(sr * 0.08);
+        for (let i = 0; i < fade; i++) {
+          const t = i / fade;
+          data[i] = data[i] * t + data[length - fade + i] * (1 - t);
+        }
+        return buffer;
+      }
+
+      function makeLoop(audioCtx, buffer) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+        src.start();
+        return src;
+      }
+
+      function triggerCrackle() {
+        if (!ac || !state.on || state.levels.fire < 5) return;
+        const now = ac.currentTime;
+        const len = Math.floor(ac.sampleRate * 0.025);
+        const buf = ac.createBuffer(1, len, ac.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+        }
+        const src = ac.createBufferSource();
+        src.buffer = buf;
+
+        const bp = ac.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1800 + Math.random() * 2200;
+        bp.Q.value = 2.0;
+
+        const g = ac.createGain();
+        g.gain.value = (state.levels.fire / 100) * (0.04 + Math.random() * 0.07);
+
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(masterGain);
+        src.start(now);
+      }
+
+      function initAudio() {
+        if (ac) return;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        ac = new AudioContextClass();
+
+        masterGain = ac.createGain();
+        masterGain.gain.value = 0.0001;
+
+        analyser = ac.createAnalyser();
+        analyser.fftSize = 256;
+
+        masterGain.connect(analyser);
+        analyser.connect(ac.destination);
+
+        const pinkBuf = createNoiseBuffer(ac, 'pink', 5);
+        const brownBuf = createNoiseBuffer(ac, 'brown', 5);
+
+        // 1) Lluvia fina
+        const rainSrc = makeLoop(ac, pinkBuf);
+        const rainHp = ac.createBiquadFilter();
+        rainHp.type = 'highpass';
+        rainHp.frequency.value = 420;
+        const rainLp = ac.createBiquadFilter();
+        rainLp.type = 'lowpass';
+        rainLp.frequency.value = 3400;
+        const rainGain = ac.createGain();
+        rainSrc.connect(rainHp);
+        rainHp.connect(rainLp);
+        rainLp.connect(rainGain);
+        rainGain.connect(masterGain);
+        chGains.rain = rainGain;
+
+        // 2) Viento nocturno con filtro modulado
+        const windSrc = makeLoop(ac, pinkBuf);
+        const windBp = ac.createBiquadFilter();
+        windBp.type = 'bandpass';
+        windBp.frequency.value = 420;
+        windBp.Q.value = 2.6;
+        const windLfo = ac.createOscillator();
+        const windLfoGain = ac.createGain();
+        windLfo.frequency.value = 0.11;
+        windLfoGain.gain.value = 210;
+        windLfo.connect(windLfoGain);
+        windLfoGain.connect(windBp.frequency);
+        windLfo.start();
+        const windGain = ac.createGain();
+        windSrc.connect(windBp);
+        windBp.connect(windGain);
+        windGain.connect(masterGain);
+        chGains.wind = windGain;
+
+        // 3) Chimenea (rumor cálido + chasquidos)
+        const fireSrc = makeLoop(ac, brownBuf);
+        const fireLp = ac.createBiquadFilter();
+        fireLp.type = 'lowpass';
+        fireLp.frequency.value = 190;
+        const fireGain = ac.createGain();
+        fireSrc.connect(fireLp);
+        fireLp.connect(fireGain);
+        fireGain.connect(masterGain);
+        chGains.fire = fireGain;
+
+        // 4) Olas lejanas (vaivén lento)
+        const waveSrc = makeLoop(ac, brownBuf);
+        const waveLp = ac.createBiquadFilter();
+        waveLp.type = 'lowpass';
+        waveLp.frequency.value = 380;
+        const waveModGain = ac.createGain();
+        waveModGain.gain.value = 0.55;
+        const waveLfo = ac.createOscillator();
+        const waveLfoDepth = ac.createGain();
+        waveLfo.frequency.value = 0.095;
+        waveLfoDepth.gain.value = 0.42;
+        waveLfo.connect(waveLfoDepth);
+        waveLfoDepth.connect(waveModGain.gain);
+        waveLfo.start();
+        const waveGain = ac.createGain();
+        waveSrc.connect(waveLp);
+        waveLp.connect(waveModGain);
+        waveModGain.connect(waveGain);
+        waveGain.connect(masterGain);
+        chGains.waves = waveGain;
+
+        // 5) Dron espacial cálido (acorde D2 - A2 - E3)
+        const droneFilter = ac.createBiquadFilter();
+        droneFilter.type = 'lowpass';
+        droneFilter.frequency.value = 340;
+        const droneGain = ac.createGain();
+        [73.42, 110.0, 164.81].forEach((freq, idx) => {
+          const osc = ac.createOscillator();
+          osc.type = idx === 0 ? 'sine' : 'triangle';
+          osc.frequency.value = freq;
+          const g = ac.createGain();
+          g.gain.value = idx === 0 ? 0.12 : 0.055;
+          osc.connect(g);
+          g.connect(droneFilter);
+          osc.start();
+        });
+        droneFilter.connect(droneGain);
+        droneGain.connect(masterGain);
+        chGains.drone = droneGain;
+
+        applyLevels(true);
+
+        crackleTimer = setInterval(() => {
+          if (Math.random() < 0.45) triggerCrackle();
+        }, 260);
+      }
+
+      const CHANNEL_SCALE = {
+        rain: 0.72,
+        wind: 0.55,
+        fire: 0.65,
+        waves: 0.75,
+        drone: 0.42,
+      };
+
+      function applyLevels(immediate = false) {
+        if (!ac) return;
+        const now = ac.currentTime;
+        const ramp = immediate ? 0.02 : 0.18;
+        Object.keys(chGains).forEach((key) => {
+          const target = (state.levels[key] / 100) * CHANNEL_SCALE[key];
+          chGains[key].gain.cancelScheduledValues(now);
+          chGains[key].gain.setTargetAtTime(target, now, ramp);
+        });
+        const targetMaster = state.on ? state.master : 0.0001;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(targetMaster, now, 0.22);
+      }
+
+      function togglePower() {
+        initAudio();
+        if (ac.state === 'suspended') ac.resume();
+        state.on = !state.on;
+        led.classList.toggle('on', state.on);
+        btnPower.classList.toggle('active', state.on);
+        btnPower.textContent = state.on ? '⏸ Pausar' : '▶ Encender';
+        scopeStatus.textContent = state.on ? 'Transmitiendo en directo' : 'En pausa';
+        applyLevels();
+      }
+
+      btnPower.addEventListener('click', togglePower);
+
+      // Deslizadores de canales
+      document.querySelectorAll('input[data-ch]').forEach((input) => {
+        input.addEventListener('input', (e) => {
+          const ch = e.target.dataset.ch;
+          const val = Number(e.target.value);
+          state.levels[ch] = val;
+          document.querySelector(`[data-val="${ch}"]`).textContent = `${val}%`;
+          document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('selected'));
+          applyLevels();
+        });
+      });
+
+      masterSlider.addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        state.master = v / 100;
+        masterVal.textContent = `${v}%`;
+        applyLevels();
+      });
+
+      // Presets
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+          document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          Object.entries(p).forEach(([ch, val]) => {
+            state.levels[ch] = val;
+            const slider = document.querySelector(`input[data-ch="${ch}"]`);
+            if (slider) slider.value = String(val);
+            const label = document.querySelector(`[data-val="${ch}"]`);
+            if (label) label.textContent = `${val}%`;
+          });
+          applyLevels();
+        });
+      });
+
+      // Visualizador de onda suave
+      let waveT = 0;
+      function drawScope() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = scopeCanvas.clientWidth;
+        const h = scopeCanvas.clientHeight;
+        if (scopeCanvas.width !== Math.floor(w * dpr) || scopeCanvas.height !== Math.floor(h * dpr)) {
+          scopeCanvas.width = Math.floor(w * dpr);
+          scopeCanvas.height = Math.floor(h * dpr);
+        }
+        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sctx.clearRect(0, 0, w, h);
+
+        waveT += 0.03;
+        const mid = h * 0.5;
+
+        sctx.lineWidth = 1.8;
+        const grad = sctx.createLinearGradient(0, 0, w, 0);
+        grad.addColorStop(0, 'rgba(124, 232, 214, 0.25)');
+        grad.addColorStop(0.5, 'rgba(124, 232, 214, 0.9)');
+        grad.addColorStop(1, 'rgba(185, 150, 255, 0.45)');
+        sctx.strokeStyle = grad;
+
+        sctx.beginPath();
+        if (analyser && state.on) {
+          const buf = new Uint8Array(analyser.frequencyBinCount);
+          analyser.getByteTimeDomainData(buf);
+          const slice = w / (buf.length - 1);
+          for (let i = 0; i < buf.length; i++) {
+            const v = (buf[i] - 128) / 128;
+            const y = mid + v * (h * 0.72) + Math.sin(i * 0.08 + waveT) * 2.5;
+            if (i === 0) sctx.moveTo(0, y);
+            else sctx.lineTo(i * slice, y);
+          }
+        } else {
+          for (let x = 0; x <= w; x += 6) {
+            const y = mid + Math.sin(x * 0.018 + waveT) * 4 * Math.sin((x / w) * Math.PI);
+            if (x === 0) sctx.moveTo(x, y);
+            else sctx.lineTo(x, y);
+          }
+        }
+        sctx.stroke();
+
+        requestAnimationFrame(drawScope);
+      }
+
+      requestAnimationFrame(drawScope);
+    })();
+  </script>
+
+  <a href="../../index.html" class="agy-back-home" title="Volver al Salón de Antigravity">← Salón</a>
+  <style>
+    .agy-back-home {
+      position: fixed;
+      bottom: 18px;
+      left: 20px;
+      z-index: 40;
+      text-decoration: none;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(226, 236, 255, 0.78);
+      background: rgba(12, 17, 34, 0.68);
+      border: 1px solid rgba(186, 210, 255, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: opacity 0.35s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .agy-back-home:hover {
+      background: rgba(24, 34, 64, 0.88);
+      color: #d8fff8;
+      border-color: rgba(124, 232, 214, 0.45);
+    }
+    body.zen .agy-back-home { opacity: 0; pointer-events: none; }
+  </style>
+</body>
+</html>

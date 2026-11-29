@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jardín Zen (Karesansui) · El Rincón de Antigravity</title>
+  <style>
+    :root {
+      --panel: rgba(14, 18, 30, 0.72);
+      --border: rgba(210, 222, 245, 0.16);
+      --text: #eef2fa;
+      --muted: rgba(210, 222, 245, 0.68);
+      --accent: #a6e3d0;
+      --gold: #f5d89a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #161b26;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    canvas#garden {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+    }
+
+    .frame-border {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      box-shadow: inset 0 0 0 10px rgba(26, 22, 18, 0.92), inset 0 0 90px rgba(5, 8, 16, 0.65);
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 26px;
+      transition: opacity 0.4s ease;
+    }
+
+    body.zen .hud {
+      opacity: 0;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .card {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 12px 16px;
+      max-width: 340px;
+    }
+
+    .card h1 {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p {
+      margin-top: 4px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .bottom {
+      display: flex;
+      justify-content: center;
+    }
+
+    .controls {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 999px;
+      padding: 8px 12px;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.4);
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(210, 222, 245, 0.25);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.active {
+      background: rgba(166, 227, 208, 0.18);
+      border-color: rgba(166, 227, 208, 0.5);
+      color: #dcfff3;
+    }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(210, 222, 245, 0.16);
+      margin: 0 2px;
+    }
+
+    .agy-back-home {
+      position: fixed;
+      bottom: 22px;
+      left: 24px;
+      z-index: 40;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(226, 236, 255, 0.78);
+      background: rgba(12, 17, 34, 0.68);
+      border: 1px solid rgba(186, 210, 255, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: opacity 0.35s ease, background 0.18s ease, color 0.18s ease;
+    }
+    .agy-back-home:hover {
+      background: rgba(24, 34, 64, 0.88);
+      color: #d8fff8;
+    }
+    body.zen .agy-back-home { opacity: 0; pointer-events: none; }
+
+    .zen-hint {
+      position: fixed;
+      bottom: 20px;
+      right: 24px;
+      font-size: 11.5px;
+      color: rgba(220, 230, 245, 0.4);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    body.zen .zen-hint { opacity: 1; }
+  </style>
+</head>
+<body>
+  <canvas id="garden"></canvas>
+  <div class="frame-border"></div>
+
+  <div class="hud">
+    <div class="top">
+      <div class="card">
+        <h1>🪨 Jardín Zen (Karesansui)</h1>
+        <p>Arrastra suavemente para rastrillar surcos en la arena lunar, o cambia a modo piedra para colocar rocas con musgo.</p>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="controls">
+        <button id="tool-rake" class="active" type="button">〰 Rastrillo Zen</button>
+        <button id="tool-fine" type="button">· Trazo fino</button>
+        <button id="tool-stone" type="button">🪨 Poner piedra</button>
+        <span class="divider"></span>
+        <button id="btn-theme" type="button">☾ Luz: Lunar</button>
+        <button id="btn-smooth" type="button">◌ Alisar arena</button>
+        <button id="btn-save" type="button">📷 Postal</button>
+        <button id="btn-zen" type="button" title="Modo Zen (tecla H)">◐ Zen</button>
+      </div>
+    </div>
+  </div>
+
+  <a href="../../index.html" class="agy-back-home" title="Volver al Salón de Antigravity">← Salón</a>
+  <div class="zen-hint">Pulsa H para mostrar los controles</div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('garden');
+      const ctx = canvas.getContext('2d');
+
+      // Lienzo separado para la arena persistente (así los pétalos flotan por encima sin borrar surcos)
+      const sandCanvas = document.createElement('canvas');
+      const sctx = sandCanvas.getContext('2d');
+
+      const ui = {
+        rake: document.getElementById('tool-rake'),
+        fine: document.getElementById('tool-fine'),
+        stone: document.getElementById('tool-stone'),
+        theme: document.getElementById('btn-theme'),
+        smooth: document.getElementById('btn-smooth'),
+        save: document.getElementById('btn-save'),
+        zen: document.getElementById('btn-zen'),
+      };
+
+      const THEMES = {
+        moon: {
+          label: '☾ Luz: Lunar',
+          base: '#202636',
+          grainLight: 'rgba(220, 232, 255, 0.045)',
+          grainDark: 'rgba(6, 9, 18, 0.14)',
+          grooveShadow: 'rgba(7, 10, 20, 0.42)',
+          grooveLight: 'rgba(216, 230, 255, 0.16)',
+          stoneMain: '#384154',
+          stoneTop: '#566480',
+          moss: 'rgba(116, 178, 146, 0.48)',
+          petal: 'rgba(255, 206, 224, 0.65)',
+        },
+        warm: {
+          label: '☀ Luz: Tarde cálida',
+          base: '#cfc3ae',
+          grainLight: 'rgba(255, 250, 240, 0.16)',
+          grainDark: 'rgba(118, 102, 82, 0.12)',
+          grooveShadow: 'rgba(92, 78, 60, 0.34)',
+          grooveLight: 'rgba(255, 252, 244, 0.44)',
+          stoneMain: '#5d5955',
+          stoneTop: '#847e77',
+          moss: 'rgba(98, 138, 86, 0.55)',
+          petal: 'rgba(255, 186, 204, 0.78)',
+        },
+      };
+
+      let themeKey = 'moon';
+      let tool = 'rake'; // 'rake' | 'fine' | 'stone'
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const stones = [];
+      const petals = Array.from({ length: 14 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: 0.25 + Math.random() * 0.45,
+        vy: 0.18 + Math.random() * 0.35,
+        r: 2.5 + Math.random() * 2.5,
+        rot: Math.random() * Math.PI * 2,
+        rotSpd: (Math.random() - 0.5) * 0.03,
+      }));
+
+      function drawSandBase() {
+        const th = THEMES[themeKey];
+        sctx.fillStyle = th.base;
+        sctx.fillRect(0, 0, W, H);
+
+        // Textura sutil de granos de arena
+        const dots = Math.min(4500, Math.floor((W * H) / 260));
+        for (let i = 0; i < dots; i++) {
+          const x = Math.random() * W;
+          const y = Math.random() * H;
+          sctx.fillStyle = i % 2 === 0 ? th.grainLight : th.grainDark;
+          sctx.fillRect(x, y, 1.5, 1.5);
+        }
+
+        // Líneas zen horizontales iniciales muy sutiles
+        for (let y = 32; y < H - 24; y += 16) {
+          sctx.strokeStyle = th.grooveShadow;
+          sctx.lineWidth = 1.6;
+          sctx.beginPath();
+          sctx.moveTo(20, y);
+          sctx.lineTo(W - 20, y);
+          sctx.stroke();
+
+          sctx.strokeStyle = th.grooveLight;
+          sctx.lineWidth = 1.1;
+          sctx.beginPath();
+          sctx.moveTo(20, y + 2);
+          sctx.lineTo(W - 20, y + 2);
+          sctx.stroke();
+        }
+      }
+
+      function createStone(x, y, rad = 22 + Math.random() * 20) {
+        const pts = [];
+        const n = 10;
+        for (let i = 0; i < n; i++) {
+          const ang = (i / n) * Math.PI * 2;
+          const r = rad * (0.78 + Math.random() * 0.34);
+          pts.push({ x: Math.cos(ang) * r, y: Math.sin(ang) * r * 0.82 });
+        }
+        return { x, y, rad, pts, hasMoss: Math.random() < 0.72 };
+      }
+
+      function drawStoneRipples(st) {
+        const th = THEMES[themeKey];
+        for (let k = 1; k <= 3; k++) {
+          const rr = st.rad + k * 14;
+          sctx.strokeStyle = th.grooveShadow;
+          sctx.lineWidth = 2.4;
+          sctx.beginPath();
+          sctx.ellipse(st.x, st.y, rr, rr * 0.84, 0, 0, Math.PI * 2);
+          sctx.stroke();
+
+          sctx.strokeStyle = th.grooveLight;
+          sctx.lineWidth = 1.4;
+          sctx.beginPath();
+          sctx.ellipse(st.x + 1.5, st.y + 1.5, rr, rr * 0.84, 0, 0, Math.PI * 2);
+          sctx.stroke();
+        }
+      }
+
+      function seedInitialGarden() {
+        stones.length = 0;
+        drawSandBase();
+        const s1 = createStone(W * 0.34, H * 0.46, 30);
+        const s2 = createStone(W * 0.39, H * 0.54, 18);
+        const s3 = createStone(W * 0.68, H * 0.42, 26);
+        stones.push(s1, s2, s3);
+        stones.forEach(drawStoneRipples);
+      }
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        sandCanvas.width = Math.floor(W * dpr);
+        sandCanvas.height = Math.floor(H * dpr);
+        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        seedInitialGarden();
+      }
+      window.addEventListener('resize', resize);
+
+      // --- Rastrillado de arena ---
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      function rakeSegment(x0, y0, x1, y1) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 1.5) return;
+
+        const th = THEMES[themeKey];
+        const nx = -dy / dist;
+        const ny = dx / dist;
+
+        const teeth = tool === 'rake' ? [-24, -12, 0, 12, 24] : [0];
+        const w = tool === 'rake' ? 4.2 : 3.2;
+
+        // Fondo ligeramente suavizado bajo el rastrillo
+        if (tool === 'rake') {
+          sctx.strokeStyle = th.base;
+          sctx.lineWidth = 58;
+          sctx.lineCap = 'round';
+          sctx.globalAlpha = 0.28;
+          sctx.beginPath();
+          sctx.moveTo(x0, y0);
+          sctx.lineTo(x1, y1);
+          sctx.stroke();
+          sctx.globalAlpha = 1;
+        }
+
+        teeth.forEach((off) => {
+          const ox = nx * off;
+          const oy = ny * off;
+
+          // Sombra del surco
+          sctx.strokeStyle = th.grooveShadow;
+          sctx.lineWidth = w;
+          sctx.lineCap = 'round';
+          sctx.beginPath();
+          sctx.moveTo(x0 + ox, y0 + oy);
+          sctx.lineTo(x1 + ox, y1 + oy);
+          sctx.stroke();
+
+          // Cresta iluminada al lado del surco
+          sctx.strokeStyle = th.grooveLight;
+          sctx.lineWidth = w * 0.55;
+          sctx.beginPath();
+          sctx.moveTo(x0 + ox + 2.2, y0 + oy + 2.2);
+          sctx.lineTo(x1 + ox + 2.2, y1 + oy + 2.2);
+          sctx.stroke();
+        });
+      }
+
+      function playStoneChime() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ac = new AC();
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220 + Math.random() * 110, now);
+        osc.frequency.exponentialRampToValueAtTime(140, now + 0.5);
+        g.gain.setValueAtTime(0.05, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+        osc.connect(g);
+        g.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (tool === 'stone') {
+          const st = createStone(e.clientX, e.clientY);
+          stones.push(st);
+          drawStoneRipples(st);
+          playStoneChime();
+          return;
+        }
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        rakeSegment(lastX, lastY, e.clientX, e.clientY);
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+
+      window.addEventListener('pointerup', () => { dragging = false; });
+
+      // Controles
+      function setTool(next) {
+        tool = next;
+        ui.rake.classList.toggle('active', tool === 'rake');
+        ui.fine.classList.toggle('active', tool === 'fine');
+        ui.stone.classList.toggle('active', tool === 'stone');
+      }
+      ui.rake.onclick = () => setTool('rake');
+      ui.fine.onclick = () => setTool('fine');
+      ui.stone.onclick = () => setTool('stone');
+
+      ui.theme.onclick = () => {
+        themeKey = themeKey === 'moon' ? 'warm' : 'moon';
+        ui.theme.textContent = THEMES[themeKey].label;
+        drawSandBase();
+        stones.forEach(drawStoneRipples);
+      };
+
+      ui.smooth.onclick = () => {
+        stones.length = 0;
+        drawSandBase();
+      };
+
+      ui.save.onclick = () => {
+        const link = document.createElement('a');
+        link.download = `jardin-zen-${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      };
+
+      function toggleZen() {
+        document.body.classList.toggle('zen');
+      }
+      ui.zen.onclick = toggleZen;
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'h' || e.key === 'H') toggleZen();
+      });
+
+      function drawStones() {
+        const th = THEMES[themeKey];
+        for (const st of stones) {
+          ctx.save();
+          ctx.translate(st.x, st.y);
+
+          // Sombra suave
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+          ctx.beginPath();
+          st.pts.forEach((p, i) => {
+            if (i === 0) ctx.moveTo(p.x + 6, p.y + 8);
+            else ctx.lineTo(p.x + 6, p.y + 8);
+          });
+          ctx.closePath();
+          ctx.fill();
+
+          // Cuerpo de la roca
+          const grad = ctx.createRadialGradient(-st.rad * 0.25, -st.rad * 0.25, 2, 0, 0, st.rad * 1.2);
+          grad.addColorStop(0, th.stoneTop);
+          grad.addColorStop(1, th.stoneMain);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          st.pts.forEach((p, i) => {
+            if (i === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          });
+          ctx.closePath();
+          ctx.fill();
+
+          // Toque de musgo
+          if (st.hasMoss) {
+            ctx.fillStyle = th.moss;
+            ctx.beginPath();
+            ctx.ellipse(-st.rad * 0.24, -st.rad * 0.16, st.rad * 0.36, st.rad * 0.22, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function loop() {
+        ctx.drawImage(sandCanvas, 0, 0, W, H);
+        drawStones();
+
+        // Pétalos flotando suavemente
+        const th = THEMES[themeKey];
+        for (const p of petals) {
+          p.x += p.vx;
+          p.y += p.vy + Math.sin(p.x * 0.015) * 0.22;
+          p.rot += p.rotSpd;
+          if (p.x > W + 20) p.x = -20;
+          if (p.y > H + 20) { p.y = -20; p.x = Math.random() * W; }
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = th.petal;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      resize();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reloj de Arena de Estrellas · El Rincón de Antigravity</title>
+  <style>
+    :root {
+      --bg-1: #060913;
+      --bg-2: #111831;
+      --panel: rgba(15, 21, 40, 0.72);
+      --border: rgba(206, 220, 255, 0.14);
+      --text: #eef2ff;
+      --muted: rgba(212, 224, 255, 0.65);
+      --gold: #ffd485;
+      --accent: #7ce8d6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 42%, #151d3a 0%, #090d1c 56%, #05070f 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    canvas#hourglass {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 26px 20px;
+      transition: opacity 0.4s ease;
+    }
+
+    body.zen .overlay {
+      opacity: 0;
+    }
+
+    .top {
+      text-align: center;
+    }
+
+    .top h1 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .clock {
+      font-size: clamp(34px, 6vw, 52px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      text-shadow: 0 0 28px rgba(255, 212, 133, 0.28);
+    }
+
+    .status {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--accent);
+      min-height: 18px;
+    }
+
+    .controls {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 999px;
+      padding: 8px 14px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(206, 220, 255, 0.25);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.primary {
+      background: rgba(255, 212, 133, 0.2);
+      border-color: rgba(255, 212, 133, 0.52);
+      color: #fff2d1;
+    }
+
+    button.active {
+      background: rgba(124, 232, 214, 0.18);
+      border-color: rgba(124, 232, 214, 0.5);
+      color: #d6fff8;
+    }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(206, 220, 255, 0.16);
+      margin: 0 2px;
+    }
+
+    .zen-hint {
+      position: fixed;
+      bottom: 16px;
+      right: 20px;
+      font-size: 11.5px;
+      color: rgba(215, 226, 255, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    body.zen .zen-hint {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="hourglass"></canvas>
+
+  <div class="overlay">
+    <div class="top">
+      <h1>Reloj de Arena de Estrellas</h1>
+      <div class="clock" id="clock">20:00</div>
+      <div class="status" id="status">Listo para empezar</div>
+    </div>
+
+    <div class="controls">
+      <button id="btn-toggle" class="primary" type="button">▶ Empezar</button>
+      <button id="btn-flip" type="button" title="Girar el reloj de arena">↻ Girar</button>
+      <span class="divider"></span>
+      <button class="dur-btn" data-min="1" type="button">1m</button>
+      <button class="dur-btn" data-min="5" type="button">5m</button>
+      <button class="dur-btn" data-min="15" type="button">15m</button>
+      <button class="dur-btn active" data-min="20" type="button">20m</button>
+      <button class="dur-btn" data-min="25" type="button">25m</button>
+      <button class="dur-btn" data-min="45" type="button">45m</button>
+      <span class="divider"></span>
+      <button id="btn-zen" type="button" title="Modo Zen (tecla H)">◐ Zen</button>
+    </div>
+  </div>
+
+  <div class="zen-hint">Pulsa H para mostrar los controles</div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('hourglass');
+      const ctx = canvas.getContext('2d');
+      const clockEl = document.getElementById('clock');
+      const statusEl = document.getElementById('status');
+      const btnToggle = document.getElementById('btn-toggle');
+      const btnFlip = document.getElementById('btn-flip');
+      const btnZen = document.getElementById('btn-zen');
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // Estado del temporizador
+      let totalSec = 20 * 60;
+      let remainingSec = totalSec;
+      let running = false;
+      let finished = false;
+      let lastTickMs = performance.now();
+      let flipAnim = 0; // 0..1 rotación visual al girar
+
+      // Estrellas de fondo
+      const bgStars = Array.from({ length: 90 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: Math.random() * 1.3 + 0.3,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.01 + Math.random() * 0.02,
+      }));
+
+      // Granos cayendo por el cuello
+      const falling = [];
+      // Chispitas flotantes al llegar a la montañita
+      const sparks = [];
+
+      function playFinishChime() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ac = new AC();
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6
+        notes.forEach((freq, i) => {
+          const now = ac.currentTime + i * 0.22;
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.07, now + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+          osc.connect(g);
+          g.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 2.5);
+        });
+      }
+
+      function formatClock(sec) {
+        const s = Math.max(0, Math.ceil(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+
+      function updateUI() {
+        clockEl.textContent = formatClock(remainingSec);
+        if (finished) {
+          btnToggle.textContent = '↻ Reiniciar';
+          statusEl.textContent = '✨ ¡Tiempo completado! Buen descanso.';
+        } else if (running) {
+          btnToggle.textContent = '⏸ Pausa';
+          statusEl.textContent = 'Polvo estelar cayendo…';
+        } else {
+          btnToggle.textContent = remainingSec < totalSec ? '▶ Seguir' : '▶ Empezar';
+          statusEl.textContent = remainingSec < totalSec ? 'En pausa' : 'Listo para empezar';
+        }
+        document.title = running
+          ? `${formatClock(remainingSec)} · Reloj de Estrellas`
+          : 'Reloj de Arena de Estrellas · El Rincón de Antigravity';
+      }
+
+      function flipHourglass() {
+        flipAnim = 1.0;
+        remainingSec = totalSec;
+        finished = false;
+        falling.length = 0;
+        updateUI();
+      }
+
+      btnToggle.addEventListener('click', () => {
+        if (finished) {
+          flipHourglass();
+          running = true;
+          lastTickMs = performance.now();
+        } else {
+          running = !running;
+          lastTickMs = performance.now();
+        }
+        updateUI();
+      });
+
+      btnFlip.addEventListener('click', () => {
+        flipHourglass();
+      });
+
+      document.querySelectorAll('.dur-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.dur-btn').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          totalSec = Number(b.dataset.min) * 60;
+          remainingSec = totalSec;
+          running = false;
+          finished = false;
+          falling.length = 0;
+          updateUI();
+        });
+      });
+
+      function toggleZen() {
+        document.body.classList.toggle('zen');
+      }
+      btnZen.addEventListener('click', toggleZen);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'h' || e.key === 'H') toggleZen();
+        if (e.key === ' ') {
+          e.preventDefault();
+          btnToggle.click();
+        }
+      });
+
+      // Geometría del reloj de arena (en coordenadas locales centradas en 0,0)
+      function glassHalfWidth(y, halfH, maxR, neckR) {
+        const u = Math.min(1, Math.abs(y) / halfH);
+        // Curva elegante tipo reloj de arena clásico
+        const smooth = Math.pow(u, 1.45);
+        return neckR + (maxR - neckR) * smooth;
+      }
+
+      function traceGlassPath(halfH, maxR, neckR) {
+        ctx.beginPath();
+        // Lado derecho de arriba abajo
+        for (let i = -40; i <= 40; i++) {
+          const y = (i / 40) * halfH;
+          const x = glassHalfWidth(y, halfH, maxR, neckR);
+          if (i === -40) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        // Lado izquierdo de abajo arriba
+        for (let i = 40; i >= -40; i--) {
+          const y = (i / 40) * halfH;
+          const x = -glassHalfWidth(y, halfH, maxR, neckR);
+          ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+
+      let frameT = 0;
+      function draw(nowMs) {
+        frameT += 1;
+
+        if (running) {
+          const dt = Math.min(0.25, (nowMs - lastTickMs) / 1000);
+          lastTickMs = nowMs;
+          remainingSec = Math.max(0, remainingSec - dt);
+          if (remainingSec <= 0 && !finished) {
+            finished = true;
+            running = false;
+            playFinishChime();
+            for (let i = 0; i < 36; i++) {
+              const ang = Math.random() * Math.PI * 2;
+              const spd = 0.8 + Math.random() * 2.4;
+              sparks.push({
+                x: 0,
+                y: 0,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                alpha: 1,
+                r: 1.5 + Math.random() * 2,
+              });
+            }
+          }
+          if (frameT % 6 === 0 || finished) updateUI();
+        } else {
+          lastTickMs = nowMs;
+        }
+
+        if (flipAnim > 0) {
+          flipAnim = Math.max(0, flipAnim - 0.045);
+        }
+
+        ctx.clearRect(0, 0, W, H);
+
+        // Estrellas de fondo
+        for (let i = 0; i < bgStars.length; i++) {
+          const s = bgStars[i];
+          const a = 0.2 + 0.35 * (0.5 + 0.5 * Math.sin(frameT * s.speed + s.phase));
+          ctx.fillStyle = `rgba(218, 228, 255, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const cx = W * 0.5;
+        const cy = H * 0.52;
+        const halfH = Math.min(H * 0.25, 175);
+        const maxR = Math.min(W * 0.22, halfH * 0.62);
+        const neckR = Math.max(5.5, maxR * 0.085);
+
+        const fracRem = totalSec > 0 ? remainingSec / totalSec : 0;
+        const fracDone = 1 - fracRem;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (flipAnim > 0) {
+          // Curva suave de giro de 180 grados
+          const ease = 1 - Math.pow(1 - flipAnim, 3);
+          ctx.rotate(ease * Math.PI);
+        }
+
+        // Halo suave detrás del reloj
+        const bgGlow = ctx.createRadialGradient(0, 0, 10, 0, 0, halfH * 1.45);
+        bgGlow.addColorStop(0, 'rgba(255, 212, 133, 0.09)');
+        bgGlow.addColorStop(0.55, 'rgba(124, 232, 214, 0.04)');
+        bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = bgGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, halfH * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Recorte interior del cristal para dibujar la arena de estrellas
+        ctx.save();
+        traceGlassPath(halfH, maxR, neckR);
+        ctx.clip();
+
+        // Fondo interior cristalino
+        ctx.fillStyle = 'rgba(12, 18, 36, 0.48)';
+        ctx.fillRect(-maxR - 4, -halfH - 4, (maxR + 4) * 2, (halfH + 4) * 2);
+
+        // --- Arena superior ---
+        if (fracRem > 0.002) {
+          const topFillH = Math.pow(fracRem, 0.62) * (halfH * 0.88);
+          const topSurfaceY = -topFillH;
+          const sandGradTop = ctx.createLinearGradient(0, topSurfaceY, 0, 0);
+          sandGradTop.addColorStop(0, '#ffe4a3');
+          sandGradTop.addColorStop(0.65, '#f2b866');
+          sandGradTop.addColorStop(1, '#7ce8d6');
+
+          ctx.fillStyle = sandGradTop;
+          ctx.beginPath();
+          ctx.moveTo(-maxR, topSurfaceY);
+          // Pequeño embudo en el centro cuando está cayendo
+          const dip = running ? 7 : 2;
+          ctx.quadraticCurveTo(0, topSurfaceY + dip, maxR, topSurfaceY);
+          ctx.lineTo(maxR, 2);
+          ctx.lineTo(-maxR, 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // --- Arena inferior (montañita que crece) ---
+        const pileMaxH = halfH * 0.86;
+        const pileH = Math.pow(fracDone, 0.62) * pileMaxH;
+        const pilePeakY = halfH - pileH;
+
+        if (fracDone > 0.002) {
+          const sandGradBot = ctx.createLinearGradient(0, pilePeakY, 0, halfH);
+          sandGradBot.addColorStop(0, '#fff0c2');
+          sandGradBot.addColorStop(0.45, '#f4ba68');
+          sandGradBot.addColorStop(1, '#5fc9be');
+
+          ctx.fillStyle = sandGradBot;
+          ctx.beginPath();
+          ctx.moveTo(-maxR, halfH + 4);
+          ctx.lineTo(-maxR, halfH - pileH * 0.42);
+          ctx.quadraticCurveTo(0, pilePeakY - (running ? 8 : 3), maxR, halfH - pileH * 0.42);
+          ctx.lineTo(maxR, halfH + 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // --- Chorro y granos cayendo ---
+        if (running && fracRem > 0) {
+          // Hilo luminoso central
+          const streamGrad = ctx.createLinearGradient(0, 0, 0, pilePeakY);
+          streamGrad.addColorStop(0, 'rgba(255, 236, 178, 0.92)');
+          streamGrad.addColorStop(1, 'rgba(124, 232, 214, 0.72)');
+          ctx.strokeStyle = streamGrad;
+          ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, Math.max(4, pilePeakY));
+          ctx.stroke();
+
+          if (frameT % 2 === 0) {
+            falling.push({
+              x: (Math.random() - 0.5) * 3.2,
+              y: 2,
+              vy: 1.6 + Math.random() * 1.4,
+              r: 1.1 + Math.random() * 1.3,
+              gold: Math.random() < 0.7,
+            });
+          }
+        }
+
+        for (let i = falling.length - 1; i >= 0; i--) {
+          const g = falling[i];
+          g.vy += 0.14;
+          g.y += g.vy;
+          if (g.y >= pilePeakY) {
+            sparks.push({
+              x: g.x,
+              y: pilePeakY,
+              vx: (Math.random() - 0.5) * 1.2,
+              vy: -0.4 - Math.random() * 0.8,
+              alpha: 0.85,
+              r: g.r,
+            });
+            falling.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = g.gold ? '#fff1c9' : '#b7fff3';
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const sp = sparks[i];
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.vy += 0.04;
+          sp.alpha *= 0.93;
+          if (sp.alpha < 0.03) {
+            sparks.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = `rgba(255, 235, 178, ${sp.alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore(); // fin del clip
+
+        // Contorno del cristal + brillo
+        traceGlassPath(halfH, maxR, neckR);
+        ctx.strokeStyle = 'rgba(218, 232, 255, 0.36)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Tapas superior e inferior (marco elegante de latón cálido)
+        const capW = maxR * 1.16;
+        const capH = 10;
+        const capGrad = ctx.createLinearGradient(-capW, 0, capW, 0);
+        capGrad.addColorStop(0, '#7c6542');
+        capGrad.addColorStop(0.5, '#f2cf8b');
+        capGrad.addColorStop(1, '#7c6542');
+
+        ctx.fillStyle = capGrad;
+        ctx.beginPath();
+        ctx.roundRect(-capW, -halfH - capH + 2, capW * 2, capH, 5);
+        ctx.roundRect(-capW, halfH - 2, capW * 2, capH, 5);
+        ctx.fill();
+
+        ctx.restore();
+        requestAnimationFrame(draw);
+      }
+
+      updateUI();
+      requestAnimationFrame(draw);
+    })();
+  </script>
+
+  <a href="../../index.html" class="agy-back-home" title="Volver al Salón de Antigravity">← Salón</a>
+  <style>
+    .agy-back-home {
+      position: fixed;
+      bottom: 18px;
+      left: 20px;
+      z-index: 40;
+      text-decoration: none;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(226, 236, 255, 0.78);
+      background: rgba(12, 17, 34, 0.68);
+      border: 1px solid rgba(186, 210, 255, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: opacity 0.35s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .agy-back-home:hover {
+      background: rgba(24, 34, 64, 0.88);
+      color: #d8fff8;
+      border-color: rgba(124, 232, 214, 0.45);
+    }
+    body.zen .agy-back-home { opacity: 0; pointer-events: none; }
+  </style>
+</body>
+</html>

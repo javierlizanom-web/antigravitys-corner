@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmos Chord · El Rincón de Antigravity</title>
+  <style>
+    :root {
+      --bg-1: #070a14;
+      --bg-2: #121830;
+      --panel: rgba(16, 22, 42, 0.8);
+      --border: rgba(190, 212, 255, 0.15);
+      --text: #eef2ff;
+      --muted: rgba(210, 222, 255, 0.65);
+      --accent: #7ce8d6;
+      --gold: #ffd485;
+      --violet: #b996ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px 64px;
+      background:
+        radial-gradient(circle at 22% 16%, rgba(86, 114, 198, 0.2), transparent 46%),
+        radial-gradient(circle at 80% 82%, rgba(140, 86, 196, 0.18), transparent 46%),
+        linear-gradient(160deg, var(--bg-2) 0%, var(--bg-1) 68%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    .synth {
+      width: 100%;
+      max-width: 760px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 26px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 26px 68px rgba(0, 0, 0, 0.52);
+    }
+
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .title h1 {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .title p {
+      margin-top: 3px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid rgba(190, 212, 255, 0.15);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .pill-btn.active {
+      background: rgba(124, 232, 214, 0.18);
+      border-color: rgba(124, 232, 214, 0.5);
+      color: #d6fff8;
+    }
+
+    .pill-btn.arp-on {
+      background: rgba(255, 212, 133, 0.2);
+      border-color: rgba(255, 212, 133, 0.55);
+      color: #fff2d1;
+    }
+
+    /* Cinta luminosa tipo Omnichord */
+    .strum-wrap {
+      position: relative;
+      height: 138px;
+      border-radius: 20px;
+      background: rgba(6, 9, 18, 0.78);
+      border: 1px solid rgba(190, 212, 255, 0.14);
+      overflow: hidden;
+      margin-bottom: 20px;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .strings {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+    }
+
+    .string {
+      position: relative;
+      border-right: 1px solid rgba(190, 212, 255, 0.07);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 10px;
+      font-size: 10.5px;
+      color: rgba(210, 222, 255, 0.32);
+      transition: background 0.22s ease;
+    }
+
+    .string:last-child {
+      border-right: none;
+    }
+
+    .string.lit {
+      background: linear-gradient(180deg, rgba(124, 232, 214, 0.34), rgba(185, 150, 255, 0.08));
+      color: #e4fffb;
+    }
+
+    .strum-badge {
+      position: absolute;
+      top: 10px;
+      left: 14px;
+      font-size: 12px;
+      color: var(--gold);
+      pointer-events: none;
+      background: rgba(10, 14, 26, 0.65);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 212, 133, 0.25);
+    }
+
+    .strum-hint {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      font-size: 11.5px;
+      color: rgba(210, 222, 255, 0.45);
+      pointer-events: none;
+    }
+
+    /* Botonera de acordes */
+    .chords {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .chord-btn {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(190, 212, 255, 0.14);
+      border-radius: 16px;
+      padding: 13px 14px;
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+    }
+
+    .chord-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(190, 212, 255, 0.28);
+    }
+
+    .chord-btn:active {
+      transform: scale(0.97);
+    }
+
+    .chord-btn.active {
+      background: rgba(124, 232, 214, 0.16);
+      border-color: rgba(124, 232, 214, 0.55);
+      box-shadow: 0 0 24px rgba(124, 232, 214, 0.14);
+    }
+
+    .chord-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chord-name {
+      font-size: 16px;
+      font-weight: 650;
+    }
+
+    .chord-key {
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .chord-mood {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 12px;
+      border-top: 1px solid rgba(190, 212, 255, 0.1);
+    }
+
+    .agy-back-home {
+      position: fixed;
+      bottom: 18px;
+      left: 20px;
+      z-index: 40;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(226, 236, 255, 0.78);
+      background: rgba(12, 17, 34, 0.68);
+      border: 1px solid rgba(186, 210, 255, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .agy-back-home:hover {
+      background: rgba(24, 34, 64, 0.88);
+      color: #d8fff8;
+    }
+
+    @media (max-width: 600px) {
+      .chords { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main class="synth">
+    <div class="top">
+      <div class="title">
+        <h1>🎹 Cosmos Chord</h1>
+        <p>Elige un acorde (o pulsa 1–8) y desliza el ratón sobre la cinta luminosa para rasguear.</p>
+      </div>
+      <div class="mode-bar">
+        <button class="pill-btn active" data-voice="harp" type="button">✦ Arpa</button>
+        <button class="pill-btn" data-voice="pad" type="button">☁ Pad cálido</button>
+        <button class="pill-btn" data-voice="keys" type="button">♪ Lo-Fi</button>
+        <button class="pill-btn" id="btn-arp" type="button">↻ Arpegiador: Off</button>
+      </div>
+    </div>
+
+    <div class="strum-wrap" id="strum">
+      <div class="strings" id="strings"></div>
+      <div class="strum-badge" id="active-chord-label">Fmaj7 · Amanecer</div>
+      <div class="strum-hint">Desliza para tocar ⟶</div>
+    </div>
+
+    <div class="chords" id="chords"></div>
+
+    <div class="footer">
+      <span>Atajos: teclas 1–8 para acordes · Espacio para arpegiador</span>
+      <span>El Rincón de Antigravity</span>
+    </div>
+  </main>
+
+  <a href="../../index.html" class="agy-back-home" title="Volver al Salón de Antigravity">← Salón</a>
+
+  <script>
+    (() => {
+      // Acordes en semitonos MIDI (expandidos a 12 cuerdas luminosas)
+      const CHORDS = [
+        { name: 'Fmaj7', mood: 'Amanecer',    notes: [53, 57, 60, 64] },
+        { name: 'G6',    mood: 'Brisa',       notes: [55, 59, 62, 64] },
+        { name: 'Em7',   mood: 'Nostalgia',   notes: [52, 55, 59, 62] },
+        { name: 'Am9',   mood: 'Estrellas',   notes: [57, 60, 64, 67, 71] },
+        { name: 'Dm9',   mood: 'Lluvia fina', notes: [50, 53, 57, 60, 64] },
+        { name: 'Cmaj7', mood: 'Calma',       notes: [48, 52, 55, 59] },
+        { name: 'Bbmaj7',mood: 'Horizonte',   notes: [46, 50, 53, 57] },
+        { name: 'Gsus4', mood: 'Suspenso',    notes: [55, 60, 62, 67] },
+      ];
+
+      const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+      function midiToHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+      function midiName(m) { return NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+
+      function expandTo12(notes) {
+        const out = [];
+        for (let oct = 0; oct < 4 && out.length < 12; oct++) {
+          for (const n of notes) {
+            if (out.length < 12) out.push(n + oct * 12);
+          }
+        }
+        return out;
+      }
+
+      let ac = null;
+      let master = null;
+      let delay = null;
+      let activeChordIdx = 0;
+      let voice = 'harp';
+      let arpOn = false;
+      let arpStep = 0;
+      let arpTimer = null;
+
+      function ensureAudio() {
+        if (!ac) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          ac = new AC();
+          master = ac.createGain();
+          master.gain.value = 0.65;
+
+          delay = ac.createDelay(1.0);
+          delay.delayTime.value = 0.28;
+          const fb = ac.createGain();
+          fb.gain.value = 0.34;
+          const lp = ac.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 2100;
+
+          delay.connect(lp);
+          lp.connect(fb);
+          fb.connect(delay);
+          lp.connect(master);
+          master.connect(ac.destination);
+        }
+        if (ac.state === 'suspended') ac.resume();
+        return ac;
+      }
+
+      function playMidi(midi, vol = 0.11) {
+        const ctx = ensureAudio();
+        const now = ctx.currentTime;
+        const freq = midiToHz(midi);
+
+        const osc = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        if (voice === 'harp') {
+          osc.type = 'triangle';
+          osc2.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq * 2, now);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2800, now);
+          filter.frequency.exponentialRampToValueAtTime(620, now + 1.8);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+        } else if (voice === 'pad') {
+          osc.type = 'sine';
+          osc2.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq * 1.004, now);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1100, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol * 0.85, now + 0.28);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.0);
+        } else {
+          // Lo-Fi keys
+          osc.type = 'sine';
+          osc2.type = 'square';
+          osc.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq, now);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1500, now);
+          filter.frequency.exponentialRampToValueAtTime(420, now + 1.1);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol * 0.9, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
+        }
+
+        const g2 = ctx.createGain();
+        g2.gain.value = voice === 'keys' ? 0.08 : 0.25;
+
+        osc.connect(filter);
+        osc2.connect(g2);
+        g2.connect(filter);
+        filter.connect(gain);
+        gain.connect(master);
+        gain.connect(delay);
+
+        osc.start(now);
+        osc2.start(now);
+        const stopAt = now + (voice === 'pad' ? 3.1 : 2.3);
+        osc.stop(stopAt);
+        osc2.stop(stopAt);
+      }
+
+      const stringsEl = document.getElementById('strings');
+      const chordsEl = document.getElementById('chords');
+      const activeLabel = document.getElementById('active-chord-label');
+      const strumEl = document.getElementById('strum');
+      const btnArp = document.getElementById('btn-arp');
+
+      let currentNotes = expandTo12(CHORDS[0].notes);
+      const stringEls = [];
+
+      function renderStrings() {
+        stringsEl.innerHTML = '';
+        stringEls.length = 0;
+        currentNotes.forEach((m, idx) => {
+          const el = document.createElement('div');
+          el.className = 'string';
+          el.textContent = midiName(m);
+          el.dataset.idx = String(idx);
+          stringsEl.appendChild(el);
+          stringEls.push(el);
+        });
+      }
+
+      function pluckString(idx) {
+        if (idx < 0 || idx >= currentNotes.length) return;
+        playMidi(currentNotes[idx]);
+        const el = stringEls[idx];
+        if (!el) return;
+        el.classList.add('lit');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('lit'), 260);
+      }
+
+      function selectChord(idx, playPreview = true) {
+        activeChordIdx = idx;
+        const ch = CHORDS[idx];
+        currentNotes = expandTo12(ch.notes);
+        activeLabel.textContent = `${ch.name} · ${ch.mood}`;
+        renderStrings();
+        document.querySelectorAll('.chord-btn').forEach((b, i) => {
+          b.classList.toggle('active', i === idx);
+        });
+        if (playPreview) {
+          // Suave rasgueo base del acorde
+          [0, 1, 2, 3].forEach((n, k) => {
+            setTimeout(() => pluckString(n), k * 45);
+          });
+        }
+      }
+
+      // Construir botones de acordes
+      CHORDS.forEach((ch, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chord-btn' + (idx === 0 ? ' active' : '');
+        btn.innerHTML = `
+          <div class="chord-top">
+            <span class="chord-name">${ch.name}</span>
+            <span class="chord-key">${idx + 1}</span>
+          </div>
+          <span class="chord-mood">${ch.mood}</span>
+        `;
+        btn.addEventListener('click', () => selectChord(idx, true));
+        chordsEl.appendChild(btn);
+      });
+
+      // Interacción de la cinta luminosa (strumplate)
+      let strumming = false;
+      let lastStringIdx = -1;
+
+      function handleStrumAt(clientX) {
+        const rect = strumEl.getBoundingClientRect();
+        const frac = (clientX - rect.left) / rect.width;
+        const idx = Math.max(0, Math.min(11, Math.floor(frac * 12)));
+        if (idx !== lastStringIdx) {
+          lastStringIdx = idx;
+          pluckString(idx);
+        }
+      }
+
+      strumEl.addEventListener('pointerdown', (e) => {
+        strumming = true;
+        lastStringIdx = -1;
+        handleStrumAt(e.clientX);
+      });
+
+      strumEl.addEventListener('pointermove', (e) => {
+        if (strumming || e.buttons > 0) {
+          handleStrumAt(e.clientX);
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        strumming = false;
+        lastStringIdx = -1;
+      });
+
+      // Voces
+      document.querySelectorAll('[data-voice]').forEach((b) => {
+        b.addEventListener('click', () => {
+          voice = b.dataset.voice;
+          document.querySelectorAll('[data-voice]').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+        });
+      });
+
+      // Arpegiador automático suave
+      const ARP_PATTERN = [0, 2, 4, 7, 5, 3, 6, 9];
+      function toggleArp() {
+        arpOn = !arpOn;
+        btnArp.classList.toggle('arp-on', arpOn);
+        btnArp.textContent = arpOn ? '↻ Arpegiador: On' : '↻ Arpegiador: Off';
+        if (arpOn) {
+          ensureAudio();
+          arpStep = 0;
+          arpTimer = setInterval(() => {
+            pluckString(ARP_PATTERN[arpStep % ARP_PATTERN.length]);
+            arpStep++;
+          }, 260);
+        } else {
+          clearInterval(arpTimer);
+        }
+      }
+      btnArp.addEventListener('click', toggleArp);
+
+      // Teclado 1–8 y Espacio
+      window.addEventListener('keydown', (e) => {
+        if (e.key >= '1' && e.key <= '8') {
+          selectChord(Number(e.key) - 1, true);
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          toggleArp();
+        }
+      });
+
+      renderStrings();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caja de Música Gravitatoria · El Rincón de Antigravity</title>
+  <style>
+    :root {
+      --bg: #080912;
+      --panel: rgba(14, 17, 32, 0.62);
+      --border: rgba(206, 218, 255, 0.14);
+      --text: #eef1ff;
+      --muted: rgba(215, 224, 255, 0.65);
+      --gold: #ffd485;
+      --accent: #8be6d8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #141933 0%, #090b17 58%, #05060d 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 24px;
+      transition: opacity 0.45s ease;
+    }
+
+    body.zen .hud {
+      opacity: 0;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .card {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 16px;
+      padding: 12px 16px;
+      max-width: 360px;
+    }
+
+    .card h1 {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.015em;
+    }
+
+    .star-icon {
+      color: var(--gold);
+      text-shadow: 0 0 12px rgba(255, 212, 133, 0.7);
+    }
+
+    .card p {
+      margin-top: 5px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .side-pill {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .side-pill strong {
+      color: var(--text);
+      margin-left: 4px;
+    }
+
+    .bottom {
+      display: flex;
+      justify-content: center;
+    }
+
+    .controls {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 999px;
+      padding: 8px 12px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.42);
+    }
+
+    button, select {
+      appearance: none;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    button:hover, select:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(206, 218, 255, 0.25);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.active {
+      background: rgba(255, 212, 133, 0.18);
+      border-color: rgba(255, 212, 133, 0.52);
+      color: #ffefc9;
+    }
+
+    button.primary {
+      background: rgba(139, 230, 216, 0.18);
+      border-color: rgba(139, 230, 216, 0.5);
+      color: #d6fff8;
+    }
+
+    select {
+      padding-right: 14px;
+      outline: none;
+    }
+
+    select option {
+      background: #101428;
+      color: var(--text);
+    }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(206, 218, 255, 0.16);
+      margin: 0 2px;
+    }
+
+    .zen-hint {
+      position: fixed;
+      bottom: 16px;
+      right: 20px;
+      font-size: 11.5px;
+      color: rgba(215, 224, 255, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    body.zen .zen-hint {
+      opacity: 1;
+    }
+
+    @media (max-width: 780px) {
+      .hud { padding: 14px; }
+      .side-pill { display: none; }
+      .controls { border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="hud">
+    <div class="top">
+      <div class="card">
+        <h1><span class="star-icon">✦</span> Caja de Música Gravitatoria</h1>
+        <p>Haz clic en el espacio para poner un planeta en órbita. Cada vez que cruce un meridiano luminoso, sonará su nota. Clic derecho sobre un planeta para retirarlo.</p>
+      </div>
+      <div class="side-pill">
+        <span>Planetas<strong id="stat-planets">0</strong></span>
+        <span>Meridianos<strong id="stat-meridians">2</strong></span>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="controls">
+        <button id="btn-play" class="primary">▶ Activar sonido</button>
+        <button id="btn-pause">⏸ Pausa</button>
+        <span class="divider"></span>
+        <select id="sel-scale" title="Escala musical">
+          <option value="pentatonic">Escala: Pentatónica cálida</option>
+          <option value="lydian">Escala: Lidia soñadora</option>
+          <option value="minor">Escala: Nocturno menor</option>
+          <option value="hirajoshi">Escala: Hirajoshi zen</option>
+        </select>
+        <select id="sel-preset" title="Constelación predefinida">
+          <option value="study">Preset: Polirritmo de estudio</option>
+          <option value="waltz">Preset: Vals lunar</option>
+          <option value="rain">Preset: Lluvia estelar</option>
+        </select>
+        <button id="btn-meridians" title="Cambiar número de meridianos (1, 2 o 4)">⌖ 2 Meridianos</button>
+        <span class="divider"></span>
+        <button id="btn-clear">◌ Limpiar</button>
+        <button id="btn-zen" title="Ocultar interfaz (tecla H)">◐ Zen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="zen-hint">Pulsa H para mostrar los controles</div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+
+      const ui = {
+        planets: document.getElementById('stat-planets'),
+        meridiansStat: document.getElementById('stat-meridians'),
+        play: document.getElementById('btn-play'),
+        pause: document.getElementById('btn-pause'),
+        scale: document.getElementById('sel-scale'),
+        preset: document.getElementById('sel-preset'),
+        meridiansBtn: document.getElementById('btn-meridians'),
+        clear: document.getElementById('btn-clear'),
+        zen: document.getElementById('btn-zen'),
+      };
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let cx = width * 0.5;
+      let cy = height * 0.5;
+      let maxOrbit = Math.min(width, height) * 0.42;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        cx = width * 0.5;
+        cy = height * 0.5;
+        maxOrbit = Math.max(140, Math.min(width, height) * 0.42);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // --- Escalas musicales (en semitonos desde C3 / D3) ---
+      const SCALES = {
+        pentatonic: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26], // C mayor pentatónica
+        lydian:     [0, 2, 4, 6, 7, 11, 12, 14, 16, 18, 19, 23], // C lidia etérea
+        minor:      [0, 2, 3, 7, 8, 10, 12, 14, 15, 19, 20, 24], // C menor nocturna
+        hirajoshi:  [0, 2, 3, 7, 8, 12, 14, 15, 19, 20, 24, 26], // Hirajoshi
+      };
+
+      const BASE_MIDI = 50; // D3
+      let currentScale = 'pentatonic';
+      let meridianCount = 2; // 1, 2 o 4
+      let soundOn = false;
+      let paused = false;
+
+      function midiToHz(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      // --- Motor de audio suave (Web Audio API con eco tipo caja de música) ---
+      let audioCtx = null;
+      let masterGain = null;
+      let delayNode = null;
+      let feedbackGain = null;
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.55;
+
+          delayNode = audioCtx.createDelay(1.0);
+          delayNode.delayTime.value = 0.34;
+
+          feedbackGain = audioCtx.createGain();
+          feedbackGain.gain.value = 0.32;
+
+          const delayFilter = audioCtx.createBiquadFilter();
+          delayFilter.type = 'lowpass';
+          delayFilter.frequency.value = 1800;
+
+          delayNode.connect(delayFilter);
+          delayFilter.connect(feedbackGain);
+          feedbackGain.connect(delayNode);
+          delayFilter.connect(masterGain);
+
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playPlanetNote(normRadius, pan = 0) {
+        if (!soundOn) return;
+        const ac = initAudio();
+        if (!ac) return;
+
+        // Planetas interiores = notas más agudas; exteriores = más graves y profundas
+        const scale = SCALES[currentScale];
+        const idx = Math.max(0, Math.min(scale.length - 1, Math.round((1 - normRadius) * (scale.length - 1))));
+        const freq = midiToHz(BASE_MIDI + scale[idx]);
+        const now = ac.currentTime;
+
+        const osc = ac.createOscillator();
+        const harmonic = ac.createOscillator();
+        const gain = ac.createGain();
+        const harmGain = ac.createGain();
+        const filter = ac.createBiquadFilter();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        harmonic.type = 'triangle';
+        harmonic.frequency.setValueAtTime(freq * 2, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2400, now);
+        filter.frequency.exponentialRampToValueAtTime(520, now + 2.2);
+
+        const peak = 0.085 + (1 - normRadius) * 0.03;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+
+        harmGain.gain.setValueAtTime(0.16, now);
+        harmGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+
+        osc.connect(filter);
+        harmonic.connect(harmGain);
+        harmGain.connect(filter);
+        filter.connect(gain);
+
+        if (ac.createStereoPanner) {
+          const panner = ac.createStereoPanner();
+          panner.pan.value = Math.max(-0.7, Math.min(0.7, pan));
+          gain.connect(panner);
+          panner.connect(masterGain);
+          panner.connect(delayNode);
+        } else {
+          gain.connect(masterGain);
+          gain.connect(delayNode);
+        }
+
+        osc.start(now);
+        harmonic.start(now);
+        osc.stop(now + 2.7);
+        harmonic.stop(now + 2.7);
+      }
+
+      // --- Estado de la simulación ---
+      const PALETTE = [
+        { hue: 40,  core: '#fff2d1' }, // dorado
+        { hue: 172, core: '#d9fff8' }, // aguamarina
+        { hue: 214, core: '#dcebff' }, // azul hielo
+        { hue: 268, core: '#efe4ff' }, // lavanda
+        { hue: 336, core: '#ffe2ee' }, // rosa estelar
+      ];
+
+      const stars = Array.from({ length: 120 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: Math.random() * 1.3 + 0.25,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.006 + Math.random() * 0.014,
+      }));
+
+      const planets = [];
+      const pulses = [];
+      let time = 0;
+
+      function createPlanet(normR, angle) {
+        const clamped = Math.max(0.16, Math.min(0.98, normR));
+        // Velocidad angular inspirada en Kepler: más cerca = más rápido
+        const angularSpeed = 0.0045 / Math.pow(clamped, 1.15);
+        const palette = PALETTE[Math.floor(clamped * PALETTE.length) % PALETTE.length];
+        return {
+          normR: clamped,
+          angle: ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2),
+          speed: angularSpeed,
+          size: 4.5 + clamped * 4.5,
+          hue: palette.hue,
+          core: palette.core,
+          glow: 0,
+          trail: [],
+        };
+      }
+
+      function addPulse(x, y, hue) {
+        pulses.push({ x, y, r: 6, maxR: 52, alpha: 0.72, hue });
+      }
+
+      function loadPreset(name) {
+        planets.length = 0;
+        pulses.length = 0;
+        if (name === 'study') {
+          const rings = [0.24, 0.36, 0.50, 0.65, 0.80, 0.93];
+          rings.forEach((r, i) => {
+            planets.push(createPlanet(r, i * 1.05));
+          });
+        } else if (name === 'waltz') {
+          const rings = [0.28, 0.44, 0.60, 0.76, 0.90];
+          rings.forEach((r, i) => {
+            planets.push(createPlanet(r, (i * Math.PI * 2) / rings.length));
+          });
+        } else if (name === 'rain') {
+          for (let i = 0; i < 9; i++) {
+            planets.push(createPlanet(0.2 + i * 0.088, Math.random() * Math.PI * 2));
+          }
+        }
+        updateStats();
+      }
+
+      function updateStats() {
+        ui.planets.textContent = String(planets.length);
+        ui.meridiansStat.textContent = String(meridianCount);
+        ui.meridiansBtn.textContent = `⌖ ${meridianCount} ${meridianCount === 1 ? 'Meridiano' : 'Meridianos'}`;
+      }
+
+      // --- Eventos ---
+      ui.play.addEventListener('click', () => {
+        soundOn = !soundOn;
+        if (soundOn) {
+          initAudio();
+          ui.play.textContent = '♪ Sonido: On';
+          ui.play.classList.add('active');
+          ui.play.classList.remove('primary');
+          playPlanetNote(0.35, 0);
+        } else {
+          ui.play.textContent = '▶ Activar sonido';
+          ui.play.classList.remove('active');
+          ui.play.classList.add('primary');
+        }
+      });
+
+      ui.pause.addEventListener('click', () => {
+        paused = !paused;
+        ui.pause.textContent = paused ? '▶ Reanudar' : '⏸ Pausa';
+        ui.pause.classList.toggle('active', paused);
+      });
+
+      ui.scale.addEventListener('change', (e) => {
+        currentScale = e.target.value;
+        if (soundOn) playPlanetNote(0.4, 0);
+      });
+
+      ui.preset.addEventListener('change', (e) => {
+        loadPreset(e.target.value);
+      });
+
+      ui.meridiansBtn.addEventListener('click', () => {
+        meridianCount = meridianCount === 1 ? 2 : meridianCount === 2 ? 4 : 1;
+        updateStats();
+      });
+
+      ui.clear.addEventListener('click', () => {
+        planets.length = 0;
+        pulses.length = 0;
+        updateStats();
+      });
+
+      function toggleZen() {
+        document.body.classList.toggle('zen');
+      }
+      ui.zen.addEventListener('click', toggleZen);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'h' || e.key === 'H') toggleZen();
+        if (e.key === ' ') {
+          e.preventDefault();
+          ui.pause.click();
+        }
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.button === 2) return;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 26) return;
+
+        // Si el sonido está apagado, primer clic en el lienzo no obliga, pero si ya está activo suena
+        const normR = Math.min(0.98, Math.max(0.16, dist / maxOrbit));
+        const angle = Math.atan2(dy, dx);
+        const p = createPlanet(normR, angle);
+        p.glow = 1;
+        planets.push(p);
+        if (planets.length > 24) planets.shift();
+        addPulse(cx + Math.cos(angle) * normR * maxOrbit, cy + Math.sin(angle) * normR * maxOrbit, p.hue);
+        playPlanetNote(normR, dx / Math.max(1, width * 0.5));
+        updateStats();
+      });
+
+      canvas.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const mx = e.clientX;
+        const my = e.clientY;
+        let closestIdx = -1;
+        let closestDist = 28;
+        planets.forEach((p, i) => {
+          const px = cx + Math.cos(p.angle) * p.normR * maxOrbit;
+          const py = cy + Math.sin(p.angle) * p.normR * maxOrbit;
+          const d = Math.hypot(px - mx, py - my);
+          if (d < closestDist) {
+            closestDist = d;
+            closestIdx = i;
+          }
+        });
+        if (closestIdx >= 0) {
+          planets.splice(closestIdx, 1);
+          updateStats();
+        }
+      });
+
+      // Comprueba si un ángulo cruzó algún meridiano en este paso
+      function checkMeridianCross(prevA, nextA) {
+        const stepAngle = (Math.PI * 2) / meridianCount;
+        const prevSector = Math.floor(prevA / stepAngle);
+        const nextSector = Math.floor(nextA / stepAngle);
+        return prevSector !== nextSector;
+      }
+
+      // --- Render y animación ---
+      function frame() {
+        time += 1;
+
+        ctx.fillStyle = 'rgba(7, 9, 18, 0.32)';
+        ctx.fillRect(0, 0, width, height);
+
+        // Estrellas de fondo
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const alpha = 0.18 + 0.34 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase));
+          ctx.fillStyle = `rgba(218, 228, 255, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Meridianos luminosos
+        const stepAngle = (Math.PI * 2) / meridianCount;
+        for (let m = 0; m < meridianCount; m++) {
+          const ang = m * stepAngle;
+          const x2 = cx + Math.cos(ang) * (maxOrbit * 1.04);
+          const y2 = cy + Math.sin(ang) * (maxOrbit * 1.04);
+          const grad = ctx.createLinearGradient(cx, cy, x2, y2);
+          grad.addColorStop(0, 'rgba(255, 224, 160, 0.28)');
+          grad.addColorStop(0.7, 'rgba(139, 230, 216, 0.14)');
+          grad.addColorStop(1, 'rgba(139, 230, 216, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+
+        // Órbitas
+        for (let i = 0; i < planets.length; i++) {
+          const p = planets[i];
+          const r = p.normR * maxOrbit;
+          ctx.strokeStyle = `hsla(${p.hue}, 70%, 76%, ${(0.09 + p.glow * 0.25).toFixed(3)})`;
+          ctx.lineWidth = 0.8 + p.glow * 1.1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Estrella central
+        const sunPulse = 1 + Math.sin(time * 0.03) * 0.06;
+        const sunHalo = ctx.createRadialGradient(cx, cy, 2, cx, cy, 56 * sunPulse);
+        sunHalo.addColorStop(0, 'rgba(255, 240, 200, 0.95)');
+        sunHalo.addColorStop(0.24, 'rgba(255, 202, 118, 0.42)');
+        sunHalo.addColorStop(0.65, 'rgba(255, 178, 92, 0.08)');
+        sunHalo.addColorStop(1, 'rgba(255, 178, 92, 0)');
+        ctx.fillStyle = sunHalo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 56 * sunPulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fff7e0';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 9.5 * sunPulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pulsos al cruzar meridianos
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const pu = pulses[i];
+          pu.r += 1.3;
+          pu.alpha *= 0.945;
+          if (pu.alpha < 0.01 || pu.r > pu.maxR) {
+            pulses.splice(i, 1);
+            continue;
+          }
+          ctx.strokeStyle = `hsla(${pu.hue}, 90%, 78%, ${pu.alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(pu.x, pu.y, pu.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Planetas
+        for (let i = 0; i < planets.length; i++) {
+          const p = planets[i];
+          const r = p.normR * maxOrbit;
+
+          if (!paused) {
+            const prevA = p.angle;
+            const nextA = p.angle + p.speed;
+            if (checkMeridianCross(prevA, nextA)) {
+              p.glow = 1;
+              const px = cx + Math.cos(nextA) * r;
+              const py = cy + Math.sin(nextA) * r;
+              addPulse(px, py, p.hue);
+              playPlanetNote(p.normR, (px - cx) / Math.max(1, width * 0.5));
+            }
+            p.angle = nextA % (Math.PI * 2);
+          }
+
+          p.glow *= 0.94;
+
+          const x = cx + Math.cos(p.angle) * r;
+          const y = cy + Math.sin(p.angle) * r;
+
+          p.trail.push({ x, y });
+          if (p.trail.length > 18) p.trail.shift();
+
+          // Estela orbital
+          if (p.trail.length > 2) {
+            for (let t = 1; t < p.trail.length; t++) {
+              const frac = t / p.trail.length;
+              ctx.strokeStyle = `hsla(${p.hue}, 88%, 74%, ${(frac * 0.34).toFixed(3)})`;
+              ctx.lineWidth = p.size * frac * 0.52;
+              ctx.beginPath();
+              ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
+              ctx.lineTo(p.trail[t].x, p.trail[t].y);
+              ctx.stroke();
+            }
+          }
+
+          // Halo del planeta
+          const glowR = p.size * (3.2 + p.glow * 2.8);
+          const halo = ctx.createRadialGradient(x, y, 0, x, y, glowR);
+          halo.addColorStop(0, `hsla(${p.hue}, 95%, 78%, ${(0.55 + p.glow * 0.4).toFixed(3)})`);
+          halo.addColorStop(0.5, `hsla(${p.hue}, 90%, 70%, 0.14)`);
+          halo.addColorStop(1, `hsla(${p.hue}, 90%, 70%, 0)`);
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(x, y, glowR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cuerpo del planeta
+          ctx.fillStyle = p.core;
+          ctx.beginPath();
+          ctx.arc(x, y, p.size * (1 + p.glow * 0.32), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      ctx.fillStyle = '#070912';
+      ctx.fillRect(0, 0, width, height);
+      loadPreset('study');
+      requestAnimationFrame(frame);
+    })();
+  </script>
+
+  <a href="../../index.html" class="agy-back-home" title="Volver al Salón de Antigravity">← Salón</a>
+  <style>
+    .agy-back-home {
+      position: fixed;
+      bottom: 18px;
+      left: 20px;
+      z-index: 40;
+      text-decoration: none;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(226, 236, 255, 0.78);
+      background: rgba(12, 17, 34, 0.68);
+      border: 1px solid rgba(186, 210, 255, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      transition: opacity 0.35s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .agy-back-home:hover {
+      background: rgba(24, 34, 64, 0.88);
+      color: #d8fff8;
+      border-color: rgba(124, 232, 214, 0.45);
+    }
+    body.zen .agy-back-home { opacity: 0; pointer-events: none; }
+  </style>
+</body>
+</html>
