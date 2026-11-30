@@ -16,10 +16,11 @@ Tres micro-apps nativas de un solo archivo Swift (`AppKit` / `AVFoundation`), si
 
 ---
 
-## 🗺️ Proyectos (34)
+## 🗺️ Proyectos (35)
 
 | # | Proyecto | Descripción |
 | :--- | :--- | :--- |
+| 00 | [`proyectos/abisal/`](./proyectos/abisal/index.html) | **ABISAL: Fosa de Vésper**: videojuego de exploración submarina (0 → 2.400 m) con iluminación dinámica abisal, sonar activo con eco, bengalas, 4 biomas, Códice científico de 9 registros, 6 mejoras de batiscafo en el Buque Aurora, autoguardado y audio procedural. |
 | 01 | [`proyectos/orbita-cero/`](./proyectos/orbita-cero/index.html) | **Órbita Cero**: videojuego de navegación espacial con gravedad N-cuerpos, predicción de trayectoria en tiempo real, 8 sectores (incluyendo lunas gemelas y un agujero negro con disco de acreción) y audio procedural. |
 | 02 | [`proyectos/espejos-y-prismas/`](./proyectos/espejos-y-prismas/index.html) | **Espejos y Prismas**: 8 puzles de óptica geométrica sobre papel técnico con espejos, divisores de haz y filtros de color. |
 | 03 | [`proyectos/piedras-en-el-estanque/`](./proyectos/piedras-en-el-estanque/index.html) | **Piedras en el Estanque**: minijuego zen de hacer rebotar piedrecitas sobre un estanque nocturno con nenúfares, peces koi y rebotes pentatónicos. |

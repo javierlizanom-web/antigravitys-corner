@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABISAL — Expedición a la Fosa de Vésper</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Pantalla de título -->
+  <div id="title-screen" class="overlay visible">
+    <div class="title-card">
+      <div class="eyebrow">EXPEDICIÓN SUBMARINA · FOSA DE VÉSPER</div>
+      <h1>ABISAL</h1>
+      <p class="tagline">
+        Pilota el batiscafo <strong>Nautilus-IV</strong> desde la superficie hasta los 2.400 metros de profundidad.
+        Usa tu sonar activo en la oscuridad, lanza bengalas, cataloga fauna bioluminiscente, mejora tu casco en el buque nodriza y descubre qué canta en el fondo de la fosa.
+      </p>
+      <div class="title-actions">
+        <button id="btn-continue" class="btn primary hidden" type="button">Continuar Expedición</button>
+        <button id="btn-new" class="btn primary" type="button">Iniciar Expedición</button>
+        <a class="btn ghost" href="../../index.html">← Volver al Rincón</a>
+      </div>
+      <div class="controls-strip">
+        <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Pilotar</span>
+        <span><kbd>Shift</kbd> Impulso Turbo</span>
+        <span><kbd>Espacio</kbd> Sonar</span>
+        <span><kbd>E</kbd> / <kbd>Clic</kbd> Escáner</span>
+        <span><kbd>F</kbd> Bengala</span>
+        <span><kbd>L</kbd> Foco</span>
+        <span><kbd>C</kbd> Códice</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD del submarino -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top-left">
+      <div class="gauge-box">
+        <div class="gauge-row">
+          <span class="label">PROFUNDIDAD</span>
+          <strong id="hud-depth" class="mono accent">0 m</strong>
+        </div>
+        <div class="gauge-row small">
+          <span id="hud-biome" class="muted">Zona Crepuscular</span>
+          <span id="hud-max-depth" class="mono muted">Límite: 650 m</span>
+        </div>
+      </div>
+
+      <div class="bars-box">
+        <div class="bar-item">
+          <div class="bar-head"><span>CASCO</span><span id="val-hull" class="mono">100%</span></div>
+          <div class="bar-track"><div id="bar-hull" class="bar-fill hull"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-head"><span>OXÍGENO</span><span id="val-o2" class="mono">100%</span></div>
+          <div class="bar-track"><div id="bar-o2" class="bar-fill o2"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-head"><span>BATERÍA</span><span id="val-bat" class="mono">100%</span></div>
+          <div class="bar-track"><div id="bar-bat" class="bar-fill bat"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="stat-pill">
+        <span>⚡ Créditos</span>
+        <strong id="hud-credits" class="mono gold">0</strong>
+      </div>
+      <div class="stat-pill">
+        <span>💎 Carga</span>
+        <strong id="hud-cargo" class="mono">0 / 8</strong>
+      </div>
+      <div class="stat-pill">
+        <span>🔥 Bengalas</span>
+        <strong id="hud-flares" class="mono">5</strong>
+      </div>
+      <button id="btn-codex" class="hud-btn" type="button">📖 Códice (<span id="hud-codex-count">0/9</span>)</button>
+      <button id="btn-photo" class="hud-btn" type="button" title="Guardar postal de la inmersión [P]">📷 Foto [P]</button>
+      <button id="btn-pause" class="hud-btn" type="button" title="Pausa y controles [Esc]">⏸ Pausa</button>
+      <button id="btn-audio" class="hud-btn" type="button">🔊 Audio: On</button>
+      <a class="hud-btn" href="../../index.html">← Salir</a>
+    </div>
+
+    <!-- Alerta de presión / dock / mensajes -->
+    <div id="hud-banner" class="banner hidden"></div>
+
+    <!-- Botón flotante para atracar en el Buque Aurora -->
+    <div id="dock-prompt" class="dock-prompt hidden">
+      <span>🚢 Acoplado al <strong>Buque Aurora</strong> — O₂, Batería y Casco recargados</span>
+      <button id="btn-open-dock" class="btn primary small" type="button">Abrir Taller y Mejoras [B]</button>
+    </div>
+
+    <!-- Transmisión de radio del Buque Aurora -->
+    <div id="radio-box" class="radio-box hidden">
+      <div class="radio-head">
+        <span class="radio-dot"></span>
+        <strong id="radio-sender">BUQUE AURORA · CANAL 4</strong>
+      </div>
+      <p id="radio-text"></p>
+    </div>
+
+    <!-- Barra inferior de acciones rápidas -->
+    <div class="hud-bottom">
+      <span id="hud-objective" class="objective">Objetivo: Desciende, escanea fauna y extrae minerales para mejorar el batiscafo.</span>
+      <div class="mini-keys">
+        <button id="act-light" class="mini-btn" type="button">🔦 Foco: On [L]</button>
+        <button id="act-sonar" class="mini-btn" type="button">📡 Sonar [Espacio]</button>
+        <button id="act-flare" class="mini-btn" type="button">🔥 Bengala [F]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Taller del Buque Aurora -->
+  <div id="dock-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="eyebrow">BUQUE NODRIZA AURORA · SUPERFICIE (0 m)</div>
+          <h2>Taller de Mejoras del Batiscafo</h2>
+        </div>
+        <button id="btn-close-dock" class="close-btn" type="button">✕</button>
+      </div>
+
+      <div class="dock-summary">
+        <div>Créditos disponibles: <strong id="dock-credits" class="mono gold">0</strong></div>
+        <div id="dock-sold-msg" class="sold-msg"></div>
+      </div>
+
+      <div id="upgrades-grid" class="upgrades-grid"></div>
+
+      <div class="modal-footer">
+        <button id="btn-buy-flares" class="btn" type="button">🔥 Comprar +3 Bengalas (35⚡)</button>
+        <button id="btn-dive-again" class="btn primary" type="button">Volver a Sumergirse</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Códice Abisal y Bitácora de Radio -->
+  <div id="codex-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="eyebrow">REGISTRO CIENTÍFICO · FOSA DE VÉSPER</div>
+          <h2>Códice y Bitácora</h2>
+        </div>
+        <button id="btn-close-codex" class="close-btn" type="button">✕</button>
+      </div>
+      <div class="codex-tabs">
+        <button id="tab-codex" class="btn primary small" type="button">📖 Códice Abisal</button>
+        <button id="tab-logs" class="btn small" type="button">📻 Bitácora de Radio</button>
+      </div>
+      <div id="codex-grid" class="codex-grid"></div>
+      <div id="logs-list" class="logs-list hidden"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Pausa y Controles -->
+  <div id="pause-modal" class="modal hidden">
+    <div class="modal-card ending-card">
+      <div class="eyebrow">NAUTILUS-IV · EN PAUSA</div>
+      <h2>Expedición Pausada</h2>
+      <p class="muted" id="pause-stats"></p>
+      <div class="controls-strip" style="margin: 14px 0 22px;">
+        <span><kbd>WASD</kbd> Pilotar</span>
+        <span><kbd>Shift</kbd> Turbo</span>
+        <span><kbd>Espacio</kbd> Sonar</span>
+        <span><kbd>E</kbd>/<kbd>Clic</kbd> Escáner</span>
+        <span><kbd>F</kbd> Bengala</span>
+        <span><kbd>L</kbd> Foco</span>
+        <span><kbd>B</kbd> Taller</span>
+        <span><kbd>C</kbd> Códice</span>
+        <span><kbd>P</kbd> Foto</span>
+      </div>
+      <div class="title-actions">
+        <button id="btn-resume" class="btn primary" type="button">Reanudar Inmersión</button>
+        <a class="btn ghost" href="../../index.html">Volver al Rincón</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Descubrimiento final -->
+  <div id="ending-modal" class="modal hidden">
+    <div class="modal-card ending-card">
+      <div class="eyebrow">2.320 METROS · SANTUARIO ABISAL</div>
+      <h2>El Núcleo de Vésper Despierta</h2>
+      <p>
+        Al sincronizar tu escáner con el último monolito, una onda armónica recorre toda la fosa.
+        Las criaturas abisales responden en coro y el antiguo observatorio submarino ilumina las profundidades como una constelación invertida bajo el océano.
+      </p>
+      <p class="muted" id="ending-stats"></p>
+      <div class="title-actions">
+        <button id="btn-keep-exploring" class="btn primary" type="button">Seguir Explorando la Fosa</button>
+        <button id="btn-reset-run" class="btn ghost" type="button">Nueva Expedición</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./audio.js"></script>
+  <script src="./world.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

@@ -293,6 +293,65 @@
       border-radius: 999px;
       padding: 6px 12px;
     }
+
+    .featured-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .featured-card {
+      text-decoration: none;
+      color: inherit;
+      background: linear-gradient(145deg, rgba(16, 30, 56, 0.88), rgba(9, 17, 34, 0.92));
+      border: 1px solid rgba(124, 232, 214, 0.34);
+      border-radius: 18px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .featured-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(124, 232, 214, 0.68);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+    }
+
+    .featured-card.gold-border {
+      border-color: rgba(255, 212, 133, 0.34);
+    }
+
+    .featured-card.gold-border:hover {
+      border-color: rgba(255, 212, 133, 0.72);
+    }
+
+    .featured-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .featured-card.gold-border .featured-eyebrow {
+      color: var(--gold);
+    }
+
+    .featured-card h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .featured-card p {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
   </style>
 </head>
 <body>
@@ -307,20 +366,62 @@
       </p>
     </header>
 
+    <div class="section-title" style="margin-bottom: 10px;">✨ Proyectos insignia</div>
+    <section class="featured-strip">
+      <a class="featured-card" href="./proyectos/abisal/index.html">
+        <div>
+          <div class="featured-eyebrow">🤿 Expedición Submarina · 4 Biomas · 0–2.400 m</div>
+          <h2>ABISAL: Fosa de Vésper</h2>
+          <p>Iluminación dinámica abisal, sonar activo con eco, bengalas, minimapa batimétrico, radio del Buque Aurora, Códice científico, 6 mejoras de batiscafo y audio procedural.</p>
+        </div>
+        <div class="card-footer" style="color: #5ef2df;">
+          <span>Iniciar inmersión</span>
+          <span>→</span>
+        </div>
+      </a>
+      <a class="featured-card gold-border" href="./proyectos/orbita-cero/index.html">
+        <div>
+          <div class="featured-eyebrow">🚀 Navegación Orbital · 8 Sectores + Editor</div>
+          <h2>Órbita Cero</h2>
+          <p>Videojuego de gravedad real (N-cuerpos) con predicción de trayectoria en vivo, lunas gemelas, agujero negro con disco de acreción, medallas y editor de niveles.</p>
+        </div>
+        <div class="card-footer" style="color: #ffd485;">
+          <span>Jugar campaña</span>
+          <span>→</span>
+        </div>
+      </a>
+    </section>
+
     <div class="toolbar">
-      <div class="section-title">Proyectos en la estantería</div>
+      <div class="section-title">Toda la estantería</div>
       <div class="filters" id="filters">
         <input id="search-box" type="search" placeholder="🔍 Buscar..." aria-label="Buscar proyecto" style="background: rgba(15, 21, 40, 0.8); border: 1px solid rgba(186, 210, 255, 0.22); color: #eef2ff; border-radius: 999px; padding: 6px 13px; font-size: 12.5px; outline: none; width: 150px;" />
-        <button class="filter-btn active" data-filter="all" type="button">Todos (28)</button>
+        <button class="filter-btn active" data-filter="all" type="button" id="filter-all">Todos (35)</button>
         <button class="filter-btn" data-filter="game" type="button">Juegos</button>
         <button class="filter-btn" data-filter="art" type="button">Arte &amp; Física</button>
         <button class="filter-btn" data-filter="study" type="button">Sonido &amp; Estudio</button>
+        <button class="filter-btn" data-filter="macos" type="button">🍎 macOS</button>
         <button class="filter-btn" data-filter="terminal" type="button">Terminal</button>
         <button class="filter-btn" id="surprise-btn" type="button" style="color: #ffd485; border-color: rgba(255, 212, 133, 0.35);">🎲 Sorpréndeme</button>
       </div>
     </div>
 
     <section class="grid" id="grid">
+      <a class="card" data-cat="game" href="./proyectos/abisal/index.html" style="border-color: rgba(94, 242, 223, 0.45);">
+        <div>
+          <div class="card-top">
+            <div class="icon">🤿</div>
+            <span class="tag" style="color: #5ef2df; background: rgba(94, 242, 223, 0.14);">Expedición · 4 Biomas</span>
+          </div>
+          <h2>ABISAL: Fosa de Vésper</h2>
+          <p>Videojuego de exploración submarina de 0 a 2.400 m: iluminación dinámica abisal, sonar activo con eco, bengalas, fauna bioluminiscente, Códice, 6 mejoras de batiscafo y audio procedural.</p>
+        </div>
+        <div class="card-footer" style="color: #5ef2df;">
+          <span>Iniciar inmersión</span>
+          <span>→</span>
+        </div>
+      </a>
+
       <a class="card" data-cat="game" href="./proyectos/orbita-cero/index.html" style="border-color: rgba(255, 212, 133, 0.36);">
         <div>
           <div class="card-top">
@@ -786,7 +887,7 @@
         </div>
       </div>
 
-      <div class="card" data-cat="terminal">
+      <div class="card" data-cat="macos">
         <div>
           <div class="card-top">
             <div class="icon">✦</div>
@@ -801,7 +902,7 @@
         </div>
       </div>
 
-      <div class="card" data-cat="terminal">
+      <div class="card" data-cat="macos">
         <div>
           <div class="card-top">
             <div class="icon">🐈</div>
@@ -816,7 +917,7 @@
         </div>
       </div>
 
-      <div class="card" data-cat="terminal">
+      <div class="card" data-cat="macos">
         <div>
           <div class="card-top">
             <div class="icon">🌊</div>
@@ -840,7 +941,7 @@
         </p>
       </div>
       <div class="pills">
-        <span class="pill">34 proyectos</span>
+        <span class="pill">35 proyectos</span>
         <span class="pill">100% offline</span>
         <span class="pill">Web Audio &amp; Canvas</span>
       </div>
@@ -864,9 +965,11 @@
         });
       });
 
-      // Filtros de categorías + búsqueda instantánea
+      // Filtros de categorías + búsqueda instantánea + contador automático
       const filterBtns = document.querySelectorAll('.filter-btn[data-filter]');
       const cards = document.querySelectorAll('#grid .card');
+      const filterAllBtn = document.getElementById('filter-all');
+      if (filterAllBtn) filterAllBtn.textContent = `Todos (${cards.length})`;
       const searchBox = document.getElementById('search-box');
       let activeCat = 'all';
 
