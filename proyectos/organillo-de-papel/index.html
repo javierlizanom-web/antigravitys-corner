@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORGANILLO DE PAPEL · Caja de Música de Cinta Perforada</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="box-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="clef">𝄞</span>
+        <div>
+          <h1>ORGANILLO DE PAPEL</h1>
+          <span class="sub">CAJA DE MÚSICA MECÁNICA · 15 LÁMINAS DE ACERO · CINTA PERFORADA</span>
+        </div>
+      </div>
+
+      <div class="presets">
+        <span class="lbl">CINTAS:</span>
+        <button class="btn active" data-song="waltz">Vals de Ventana</button>
+        <button class="btn" data-song="rain">Nocturno</button>
+        <button class="btn" data-song="lighthouse">Faro</button>
+        <button class="btn" id="btn-random">🎲 Improvisar</button>
+        <button class="btn" id="btn-clear">Limpiar</button>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-brass" id="btn-play">▶ DAR CUERDA</button>
+        <button class="btn" id="btn-png">📷 TARJETA PNG</button>
+        <a class="btn btn-quiet" href="../../index.html">SALÓN</a>
+      </div>
+    </header>
+
+    <main class="desk">
+      <!-- Cinta perforada y peine metálico -->
+      <section class="strip-panel">
+        <div class="strip-bar">
+          <span>Haz clic o arrastra sobre la cartulina para perforar notas (clic derecho borra)</span>
+          <div class="tempo-ctrl">
+            <label for="bpm-slider">TEMPO:</label>
+            <input type="range" id="bpm-slider" min="60" max="170" value="108" />
+            <span id="bpm-val">108 BPM</span>
+          </div>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="strip-canvas" width="920" height="430"></canvas>
+        </div>
+      </section>
+
+      <!-- Manivela lateral interactiva -->
+      <aside class="crank-panel">
+        <div class="crank-title">MANIVELA MANUAL</div>
+        <canvas id="crank-canvas" width="180" height="180"></canvas>
+        <p class="crank-tip">
+          Arrastra la manivela en círculos (o usa la <b>rueda del ratón</b>) para avanzar la cinta a tu propio ritmo, incluso hacia atrás.
+        </p>
+        <div class="voice-box">
+          <div class="crank-title">TIMBRE DEL PEINE</div>
+          <div class="voice-row" id="voice-buttons">
+            <button class="btn active" data-voice="steel">Acero</button>
+            <button class="btn" data-voice="celesta">Celesta</button>
+            <button class="btn" data-voice="kalimba">Kalimba</button>
+          </div>
+        </div>
+        <div class="step-readout" id="step-readout">PASO 01 / 32</div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./musicbox.js"></script>
+</body>
+</html>

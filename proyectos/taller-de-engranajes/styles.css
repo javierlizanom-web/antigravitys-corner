@@ -1,0 +1,299 @@
+/* AUTOMATA · Mesa de relojero suizo en nogal oscuro, latón y acero pavonado */
+:root {
+  --wood-dark: #1b1612;
+  --wood-panel: #261f19;
+  --wood-hi: #342a22;
+  --border: #4d3e30;
+  --brass: #e0b354;
+  --brass-dim: #9c7a36;
+  --steel: #7bb2d9;
+  --emerald: #57d996;
+  --danger: #e65c4f;
+  --ink: #f0e6d2;
+  --ink-dim: #b3a48d;
+  --mono: "SF Mono", "Menlo", "Consolas", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 0%, #2c231b 0%, #14100d 80%);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 14px;
+}
+
+.workbench {
+  max-width: 1220px;
+  margin: 0 auto;
+  background: var(--wood-dark);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: linear-gradient(180deg, #322820 0%, #221b15 100%);
+  border-bottom: 2px solid #130f0c;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.gear-emblem {
+  font-size: 26px;
+  color: var(--brass);
+  text-shadow: 0 0 12px rgba(224, 179, 84, 0.35);
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.subtitle {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-dim);
+}
+
+.mode-switch, .top-actions {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+
+.btn {
+  background: linear-gradient(180deg, #3c3127 0%, #29211a 100%);
+  color: var(--ink);
+  border: 1px solid #5c4b3b;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.12s, border-color 0.12s, transform 0.06s;
+}
+
+.btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #4a3c30 0%, #332921 100%);
+  border-color: var(--brass-dim);
+}
+
+.btn:active:not(:disabled) { transform: translateY(1px); }
+
+.btn.active {
+  background: linear-gradient(180deg, #695022 0%, #473515 100%);
+  border-color: var(--brass);
+  color: #fff2d1;
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #876527 0%, #5e4417 100%);
+  border-color: var(--brass);
+  color: #fff6de;
+}
+
+.btn-subtle {
+  background: #221c16;
+  color: var(--ink-dim);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 14px;
+  padding: 14px;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel {
+  background: var(--wood-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--brass);
+  margin-bottom: 8px;
+}
+
+.badge {
+  background: #17120e;
+  border: 1px solid var(--brass-dim);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10px;
+}
+
+.level-desc {
+  margin: 0 0 8px;
+  color: #dfd3be;
+  line-height: 1.5;
+  font-size: 12.5px;
+}
+
+.hint-box {
+  background: #1d1712;
+  border: 1px solid #403428;
+  border-radius: 6px;
+  padding: 6px 9px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.hint-box summary {
+  cursor: pointer;
+  color: var(--brass);
+  font-weight: 600;
+}
+
+.hint-box p { margin: 6px 0 2px; }
+
+.level-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.teeth-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.teeth-grid .btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 4px;
+}
+
+.teeth-grid small {
+  font-size: 8.5px;
+  font-weight: 400;
+  color: var(--ink-dim);
+}
+
+.tool-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tool-row .btn { flex: 1; }
+
+.speed-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-dim);
+  margin-bottom: 4px;
+}
+
+#speed-slider {
+  width: 100%;
+  accent-color: var(--brass);
+}
+
+.micro-help {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+  line-height: 1.5;
+}
+
+.canvas-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.status-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #211b15;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: #e4d8c3;
+}
+
+.jam-badge {
+  background: rgba(230, 92, 79, 0.2);
+  border: 1px solid var(--danger);
+  color: #ff9c92;
+  padding: 2px 9px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.win-badge {
+  background: rgba(87, 217, 150, 0.18);
+  border: 1px solid var(--emerald);
+  color: #8fffc3;
+  padding: 2px 9px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.hidden { display: none !important; }
+
+.canvas-frame {
+  background: #141a22;
+  border: 2px solid #4d3e30;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55);
+}
+
+#board {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+}
+
+@media (max-width: 960px) {
+  .layout { grid-template-columns: 1fr; }
+}

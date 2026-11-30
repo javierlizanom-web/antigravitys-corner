@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORJA DE PLANETAS · Generador Astronómico 3D</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="forge">
+    <header class="topbar">
+      <div class="brand">
+        <span class="planet-dot"></span>
+        <div>
+          <h1>FORJA DE PLANETAS</h1>
+          <span class="sub">ESFERA 3D PROCEDURAL · FBM · ATMÓSFERA Y ANILLOS</span>
+        </div>
+      </div>
+
+      <div class="presets">
+        <button class="btn active" data-preset="earth">🌍 Tierra</button>
+        <button class="btn" data-preset="mars">🔴 Marte</button>
+        <button class="btn" data-preset="europa">❄️ Europa</button>
+        <button class="btn" data-preset="saturn">🪐 Anillado</button>
+        <button class="btn" data-preset="lava">🌋 Volcánico</button>
+        <button class="btn btn-accent" id="btn-seed">🎲 Nuevo Mundo</button>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btn-png">📷 POSTAL PNG</button>
+        <a class="btn btn-quiet" href="../../index.html">SALÓN</a>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel">
+        <div class="world-card">
+          <span class="mini-lbl">DESIGNACIÓN ASTRONÓMICA</span>
+          <h2 id="planet-name">KEPLER-442 B</h2>
+          <div class="meta-grid" id="planet-meta"></div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-head"><span>NIVEL DEL MAR</span><span id="val-sea">52%</span></div>
+          <input type="range" id="sl-sea" min="0" max="90" value="52" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-head"><span>TEMPERATURA (HIELO ↔ DESIERTO)</span><span id="val-temp">15 °C</span></div>
+          <input type="range" id="sl-temp" min="-60" max="75" value="15" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-head"><span>COBERTURA DE NUBES</span><span id="val-clouds">48%</span></div>
+          <input type="range" id="sl-clouds" min="0" max="100" value="48" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-head"><span>ÁNGULO SOLAR</span><span id="val-sun">35°</span></div>
+          <input type="range" id="sl-sun" min="-180" max="180" value="35" />
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="chk-rings" />
+          <span>Anillos planetarios</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="chk-cities" checked />
+          <span>Luces nocturnas de civilización</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="chk-spin" checked />
+          <span>Rotación automática</span>
+        </label>
+
+        <p class="tip">Arrastra directamente sobre el planeta para inspeccionar su cara nocturna y continentes.</p>
+      </aside>
+
+      <section class="viewport">
+        <canvas id="space-canvas" width="760" height="580"></canvas>
+      </section>
+    </main>
+  </div>
+
+  <script src="./planet.js"></script>
+</body>
+</html>

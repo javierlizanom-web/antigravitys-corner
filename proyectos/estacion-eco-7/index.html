@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESTACIÓN ECO-7 · Observatorio Radioastronómico (1978)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="chassis">
+    <!-- Barra superior de instrumento -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="led led-on" id="power-led"></span>
+        <div>
+          <h1>ESTACIÓN ECO-7</h1>
+          <span class="subtitle">RADIOTELESCOPIO DE MESETA · ATACAMA, 1978</span>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <div class="pill">
+          <span class="pill-label">TURNO</span>
+          <span class="pill-value" id="night-badge">NOCHE 1 / 3</span>
+        </div>
+        <div class="pill">
+          <span class="pill-label">FECHA</span>
+          <span class="pill-value" id="date-badge">14 NOV 1978</span>
+        </div>
+        <div class="pill">
+          <span class="pill-label">UTC</span>
+          <span class="pill-value" id="utc-clock">02:14:00</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="hw-btn" id="btn-audio" title="Activar o silenciar el receptor de radio">
+          <span class="led" id="audio-led"></span> AUDIO: OFF
+        </button>
+        <input type="range" id="vol-slider" min="0" max="100" value="48" title="Volumen del receptor" />
+        <button class="hw-btn hw-btn-subtle" id="btn-reset" title="Reiniciar progreso guardado">REINICIAR</button>
+        <a class="hw-btn hw-btn-subtle" href="../../index.html" title="Volver al Salón del Rincón">SALÓN</a>
+      </div>
+    </header>
+
+    <!-- Consola principal de 3 racks -->
+    <main class="console-grid">
+      <!-- RACK IZQUIERDO: RADIOTELESCOPIO / ANTENA -->
+      <section class="rack rack-antenna">
+        <div class="rack-header">
+          <span>MOD. 01 · PARÁBOLA 32M</span>
+          <span class="motor-badge" id="motor-status">EN POSICIÓN</span>
+        </div>
+
+        <div class="crt-bezel radar-bezel">
+          <canvas id="radar-canvas" width="280" height="280"></canvas>
+          <div class="crt-scanlines"></div>
+          <div class="radar-hint">Haz clic o arrastra en el cielo para orientar la antena</div>
+        </div>
+
+        <div class="readout-row">
+          <div class="nixie-box">
+            <span class="nixie-label">AZIMUT</span>
+            <span class="nixie-val" id="az-readout">065.0°</span>
+          </div>
+          <div class="nixie-box">
+            <span class="nixie-label">ELEVACIÓN</span>
+            <span class="nixie-val" id="el-readout">52.0°</span>
+          </div>
+        </div>
+
+        <div class="slew-pad">
+          <button class="hw-btn pad-btn" data-slew="el+">▲ EL+</button>
+          <div class="slew-mid">
+            <button class="hw-btn pad-btn" data-slew="az-">◄ AZ-</button>
+            <button class="hw-btn pad-btn" data-slew="az+">AZ+ ►</button>
+          </div>
+          <button class="hw-btn pad-btn" data-slew="el-">▼ EL-</button>
+        </div>
+
+        <div class="briefing-card">
+          <div class="card-title" id="night-title">NOCHE 1 · Calibración de Rutina</div>
+          <p id="night-briefing"></p>
+          <div class="checklist-title">OBJETIVOS DEL TURNO (<span id="progress-count">0/3</span>)</div>
+          <ul class="signal-checklist" id="signal-checklist"></ul>
+        </div>
+      </section>
+
+      <!-- RACK CENTRAL: CRT OSCILOSCOPIO + CASCADA + VISOR SSTV + SINTONIZADOR -->
+      <section class="rack rack-crt">
+        <div class="rack-header">
+          <div class="crt-mode-tabs">
+            <button class="tab-btn active" data-crt="spectrum">ESPECTRO BANDA L</button>
+            <button class="tab-btn" data-crt="sstv" id="btn-tab-sstv">VISOR SSTV <span class="led" id="sstv-led"></span></button>
+          </div>
+          <span class="lock-indicator" id="lock-indicator">SIN PORTADORA</span>
+        </div>
+
+        <div class="crt-stack" id="crt-panel-spectrum">
+          <div class="crt-bezel scope-bezel">
+            <span class="crt-tag">OSCILOSCOPIO · DOMINIO TEMPORAL</span>
+            <canvas id="scope-canvas" width="540" height="150"></canvas>
+            <div class="crt-scanlines"></div>
+          </div>
+
+          <div class="crt-bezel waterfall-bezel">
+            <span class="crt-tag">ESPECTROGRAMA CASCADA (±6 MHz)</span>
+            <canvas id="waterfall-canvas" width="540" height="210"></canvas>
+            <div class="crt-scanlines"></div>
+          </div>
+
+          <div class="live-decoder" id="live-decoder">
+            <span class="decoder-label">DEC. EN VIVO</span>
+            <span class="decoder-stream" id="decoder-stream">--- ESPERANDO PORTADORA COHERENTE ---</span>
+          </div>
+        </div>
+
+        <!-- Visor SSTV (Barrido lento línea a línea) -->
+        <div class="sstv-panel hidden" id="crt-panel-sstv">
+          <div class="crt-bezel sstv-bezel">
+            <span class="crt-tag" id="sstv-title-tag">DECODIFICADOR SSTV · ESPERANDO PORTADORA</span>
+            <canvas id="sstv-canvas" width="480" height="360"></canvas>
+            <div class="crt-scanlines"></div>
+          </div>
+          <div class="sstv-bar">
+            <div class="sstv-gallery" id="sstv-gallery">
+              <span class="sstv-empty">Aún no hay imágenes SSTV decodificadas (Noches 4–6).</span>
+            </div>
+            <div class="sstv-actions">
+              <button class="hw-btn" id="btn-sstv-rescan" disabled>REESCANEAR</button>
+              <button class="hw-btn" id="btn-sstv-png" disabled>GUARDAR PNG</button>
+            </div>
+          </div>
+          <p class="sstv-caption" id="sstv-caption">Captura una portadora SSTV para reconstruir la transmisión visual línea a línea.</p>
+        </div>
+
+        <!-- Panel del Emisor de 50 kW (Se desbloquea en la Noche 7) -->
+        <div class="transmitter-panel hidden" id="transmitter-panel">
+          <div class="tx-head">
+            <span>MOD. 04 · EMISOR DE RESPUESTA (50 KW · 1420.405 MHz)</span>
+            <span class="tx-warn">DECISIÓN IRREVERSIBLE</span>
+          </div>
+          <p class="tx-desc">
+            La sonda OCTA-01 escucha en la Línea del Hidrógeno antes de desaparecer tras Saturno.
+            Elige cómo responderá la Estación ECO-7 antes del amanecer:
+          </p>
+          <div class="tx-choices">
+            <button class="hw-btn hw-btn-tx-bridge" data-ending="bridge">
+              📡 ENVIAR SALUDO ARMÓNICO (DESOBEDECER PROTOCOLO)
+            </button>
+            <button class="hw-btn hw-btn-tx-neutral" data-ending="neutral">
+              🔬 ENVIAR SOLO PULSO DE CALIBRACIÓN (NEUTRAL)
+            </button>
+            <button class="hw-btn hw-btn-tx-silence" data-ending="silence">
+              🔇 MANTENER PROTOCOLO DE SILENCIO (NO TRANSMITIR)
+            </button>
+          </div>
+        </div>
+
+        <!-- Medidor analógico SNR y controles de sintonía -->
+        <div class="tuner-deck">
+          <div class="tuner-top">
+            <div class="freq-display">
+              <span class="nixie-label">FRECUENCIA SINTONIZADA (RUEDA / ← →)</span>
+              <div class="freq-digits" id="freq-readout">1408.20 <small>MHz</small></div>
+            </div>
+
+            <div class="vu-meter">
+              <div class="vu-label">
+                <span>RELACIÓN SEÑAL / RUIDO (SNR)</span>
+                <span id="snr-percent">0%</span>
+              </div>
+              <div class="vu-track">
+                <div class="vu-zone-lock"></div>
+                <div class="vu-bar" id="snr-bar"></div>
+              </div>
+              <div class="vu-scale">
+                <span>0</span><span>25</span><span>50</span><span class="amber">72 LOCK</span><span>100</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="slider-wrap">
+            <input type="range" id="freq-slider" min="1400" max="1440" step="0.05" value="1408.20" />
+            <div class="freq-marks">
+              <span>1400</span><span>1410</span><span class="hi-mark">1420.4 HI</span><span>1430</span><span>1440</span>
+            </div>
+          </div>
+
+          <div class="tuner-controls">
+            <div class="control-group">
+              <span class="group-label">AJUSTE FINO</span>
+              <div class="btn-row">
+                <button class="hw-btn" data-freq="-1">-1</button>
+                <button class="hw-btn" data-freq="-0.1">-0.1</button>
+                <button class="hw-btn" data-freq="-0.02">-0.02</button>
+                <button class="hw-btn" data-freq="0.02">+0.02</button>
+                <button class="hw-btn" data-freq="0.1">+0.1</button>
+                <button class="hw-btn" data-freq="1">+1</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="group-label">FILTRO PASABANDA</span>
+              <div class="btn-row" id="bw-buttons">
+                <button class="hw-btn" data-bw="wide">ANCHO</button>
+                <button class="hw-btn active" data-bw="medium">MEDIO</button>
+                <button class="hw-btn" data-bw="narrow">ESTRECHO</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="record-bar">
+            <button class="hw-btn hw-btn-record" id="btn-record" disabled>
+              <span class="rec-dot"></span> GRABAR EN CINTA (ESPACIO)
+            </button>
+            <div class="rec-progress-wrap">
+              <div class="rec-progress-bar" id="rec-progress"></div>
+            </div>
+            <button class="hw-btn hw-btn-next hidden" id="btn-next-night">
+              CERRAR TURNO → SIGUIENTE NOCHE
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RACK DERECHO: IMPRESORA TÉRMICA, MAGNETÓFONO Y CUADERNO -->
+      <section class="rack rack-log">
+        <div class="rack-header">
+          <span>MOD. 03 · ARCHIVO Y CINTAS</span>
+          <div class="tab-bar">
+            <button class="tab-btn active" data-tab="slips">PAPEL</button>
+            <button class="tab-btn" data-tab="tapes">CINTAS</button>
+            <button class="tab-btn" data-tab="manual">MANUAL</button>
+          </div>
+        </div>
+
+        <!-- Pestaña 1: Recibos térmicos impresos -->
+        <div class="tab-panel active" id="tab-slips">
+          <div class="printer-slot">
+            <div class="slot-lip">SALIDA DE PAPEL TÉRMICO · 58MM</div>
+          </div>
+          <div class="slips-feed" id="slips-feed">
+            <div class="empty-feed" id="empty-feed">
+              Ninguna transmisión grabada en este turno.<br/><br/>
+              1. Orienta la parábola hacia un eco del radar.<br/>
+              2. Busca el trazo luminoso en el espectrograma.<br/>
+              3. Al superar <b>72% SNR</b>, pulsa <b>GRABAR EN CINTA</b>.
+            </div>
+          </div>
+        </div>
+
+        <!-- Pestaña 2: Magnetófono de Cinta (FWD / REV) -->
+        <div class="tab-panel" id="tab-tapes">
+          <div class="tape-deck">
+            <div class="reels-window">
+              <div class="reel" id="reel-left"><span></span></div>
+              <div class="tape-bridge">MAGNETÓFONO REVOX-78</div>
+              <div class="reel" id="reel-right"><span></span></div>
+            </div>
+            <div class="tape-readout" id="tape-readout">Selecciona una cinta grabada para reproducirla en sentido normal o invertido (REV).</div>
+            <div class="tape-controls">
+              <button class="hw-btn" id="btn-tape-fwd" disabled>▶ REPRODUCIR (FWD)</button>
+              <button class="hw-btn" id="btn-tape-rev" disabled>◀ INVERTIR (REV)</button>
+            </div>
+          </div>
+          <div class="tape-list" id="tape-list">
+            <div class="empty-feed">Todavía no hay cintas magnéticas grabadas.</div>
+          </div>
+        </div>
+
+        <!-- Pestaña 2: Manual Técnico 1978 -->
+        <div class="tab-panel" id="tab-manual">
+          <div class="manual-paper">
+            <h3>MANUAL DE OPERACIONES · ECO-7</h3>
+            <p class="manual-meta">REV. OCTUBRE 1978 · USO INTERNO DEL OBSERVATORIO</p>
+
+            <h4>1. Pistas del turno actual</h4>
+            <ul id="manual-hints"></ul>
+
+            <h4>2. Bandas de referencia</h4>
+            <ul>
+              <li><b>1400–1440 MHz (Banda L)</b>: Ventana radioastronómica de baja absorción atmosférica.</li>
+              <li><b>1420.405 MHz (Línea HI)</b>: Emisión natural del hidrógeno neutro. Frecuencia internacionalmente protegida; ninguna estación terrestre debería transmitir aquí.</li>
+            </ul>
+
+            <h4>3. Catálogo de calibración</h4>
+            <ul>
+              <li><b>PSR B1919+21</b>: Az 65° · El 52° · ~1408.2 MHz (Púlsar 1.337s)</li>
+              <li><b>Púlsar Vela</b>: Az 185° · El 60° · ~1432.1 MHz (Púlsar 89ms)</li>
+            </ul>
+
+            <h4>4. Atajos de consola</h4>
+            <ul>
+              <li><b>W / A / S / D</b>: Mover la parábola (Azimut / Elevación)</li>
+              <li><b>← / →</b>: Sintonía fina (<b>Shift</b> para paso grueso)</li>
+              <li><b>1 / 2 / 3</b>: Filtro Ancho / Medio / Estrecho</li>
+              <li><b>Espacio</b>: Grabar señal bloqueada en cinta</li>
+            </ul>
+
+            <h4>5. Código Morse (CW)</h4>
+            <div class="morse-grid">
+              <span>A .-</span><span>B -...</span><span>C -.-.</span><span>D -..</span>
+              <span>E .</span><span>F ..-.</span><span>G --.</span><span>H ....</span>
+              <span>I ..</span><span>J .---</span><span>K -.-</span><span>L .-..</span>
+              <span>M --</span><span>N -.</span><span>O ---</span><span>P .--.</span>
+              <span>Q --.-</span><span>R .-.</span><span>S ...</span><span>T -</span>
+              <span>U ..-</span><span>V ...-</span><span>W .--</span><span>X -..-</span>
+              <span>Y -.--</span><span>Z --..</span><span>7 --...</span><span>0 -----</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal de Final (3 finales alternativos en Noche 7) -->
+  <div class="modal-backdrop hidden" id="finale-modal">
+    <div class="modal-paper">
+      <div class="modal-stamp" id="finale-stamp">FINAL · ESTACIÓN ECO-7</div>
+      <h2 id="finale-title">FIN DE LA EXPEDICIÓN</h2>
+      <p id="finale-p1"></p>
+      <p id="finale-p2"></p>
+      <p class="modal-note" id="finale-note"></p>
+      <div class="modal-actions">
+        <button class="hw-btn hw-btn-record" id="btn-close-finale">VOLVER A LA CONSOLA</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./signals.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./crt.js"></script>
+  <script src="./sstv.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

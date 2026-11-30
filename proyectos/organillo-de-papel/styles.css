@@ -1,0 +1,247 @@
+/* ORGANILLO DE PAPEL · Madera de cerezo, cartulina crema y latón cepillado */
+:root {
+  --wood-dark: #2a1812;
+  --wood-mid: #3d2219;
+  --wood-hi: #543124;
+  --border: #6e4533;
+  --paper: #f6eedc;
+  --brass: #e0b354;
+  --brass-dark: #a67c2e;
+  --ink: #f7efe1;
+  --dim: #c9b5a3;
+  --mono: "SF Mono", "Menlo", "Consolas", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 0%, #42251b 0%, #1d100c 82%);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 14px;
+}
+
+.box-shell {
+  max-width: 1240px;
+  margin: 0 auto;
+  background: var(--wood-dark);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
+  overflow: hidden;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: linear-gradient(180deg, var(--wood-hi) 0%, var(--wood-mid) 100%);
+  border-bottom: 2px solid #1e100b;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.clef {
+  font-size: 28px;
+  color: var(--brass);
+  line-height: 1;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.14em;
+}
+
+.sub {
+  display: block;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
+.presets, .actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lbl {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.btn {
+  background: #47291e;
+  color: var(--ink);
+  border: 1px solid #754a37;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.btn:hover {
+  background: #5c3628;
+  border-color: var(--brass);
+}
+
+.btn.active {
+  background: #6e4e20;
+  border-color: var(--brass);
+  color: #fff6dc;
+}
+
+.btn-brass {
+  background: linear-gradient(180deg, #b58835 0%, #825e1e 100%);
+  border-color: #f0ca75;
+  color: #fffaf0;
+}
+
+.btn-quiet {
+  background: transparent;
+  color: var(--dim);
+}
+
+.desk {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 14px;
+  padding: 14px;
+}
+
+.strip-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.strip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--dim);
+  background: var(--wood-mid);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 11px;
+}
+
+.tempo-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#bpm-slider {
+  width: 96px;
+  accent-color: var(--brass);
+}
+
+.canvas-frame {
+  background: #1f110c;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.5);
+}
+
+#strip-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+}
+
+.crank-panel {
+  background: var(--wood-mid);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.crank-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--brass);
+  text-align: center;
+}
+
+#crank-canvas {
+  cursor: grab;
+  border-radius: 50%;
+}
+
+#crank-canvas:active { cursor: grabbing; }
+
+.crank-tip {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--dim);
+  text-align: center;
+  line-height: 1.45;
+}
+
+.voice-box {
+  width: 100%;
+  border-top: 1px solid #593627;
+  padding-top: 10px;
+}
+
+.voice-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.voice-row .btn {
+  flex: 1;
+  padding: 5px 4px;
+  font-size: 10px;
+}
+
+.step-readout {
+  margin-top: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--brass);
+  background: #21120d;
+  border: 1px solid #5c3a2b;
+  border-radius: 5px;
+  padding: 5px 10px;
+  width: 100%;
+  text-align: center;
+}
+
+@media (max-width: 920px) {
+  .desk { grid-template-columns: 1fr; }
+}

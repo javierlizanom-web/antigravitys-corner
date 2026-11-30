@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BITÁCORA DEL ARCHIPIÉLAGO · Navegación a Vela y Cartografía</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Barra náutica superior -->
+    <header class="hud-top">
+      <div class="brand">
+        <span class="compass-icon">🧭</span>
+        <div>
+          <h1>BITÁCORA DEL ARCHIPIÉLAGO</h1>
+          <span class="sub">CARTA NÁUTICA INTERACTIVA · 9 ISLAS · 6 FAROS</span>
+        </div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric">
+          <span>DOBLONES</span>
+          <strong id="hud-coins">25 🪙</strong>
+        </div>
+        <div class="metric">
+          <span>FAROS</span>
+          <strong id="hud-lighthouses">0 / 6</strong>
+        </div>
+        <div class="metric">
+          <span>BOTELLAS</span>
+          <strong id="hud-bottles">0 / 8</strong>
+        </div>
+        <div class="metric">
+          <span>CARTA</span>
+          <strong id="hud-explored">0%</strong>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="btn" id="btn-audio">🔇 AUDIO: OFF</button>
+        <button class="btn" id="btn-map">🗺 CARTA (M)</button>
+        <button class="btn" id="btn-logbook">📖 BITÁCORA (B)</button>
+        <button class="btn btn-subtle" id="btn-reset" title="Nueva travesía">REINICIAR</button>
+        <a class="btn btn-subtle" href="../../index.html">SALÓN</a>
+      </div>
+    </header>
+
+    <!-- Lienzo principal del mar -->
+    <main class="sea-stage">
+      <canvas id="sea-canvas" width="1180" height="660"></canvas>
+
+      <!-- Rosa de los vientos y velamen (esquina inferior izquierda) -->
+      <div class="instrument-cluster">
+        <div class="wind-card">
+          <canvas id="wind-rose" width="84" height="84"></canvas>
+          <div class="wind-info">
+            <span class="mini-lbl">VIENTO Y VELAMEN</span>
+            <strong id="hud-sail">MEDIO TRAPO</strong>
+            <span class="speed-txt" id="hud-speed">0.0 nudos · Rend. 100%</span>
+            <div class="sail-btns">
+              <button class="btn btn-sm" id="btn-sail-down">− ARRIAR (S)</button>
+              <button class="btn btn-sm" id="btn-sail-up">+ IZAR (W)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Encargo activo (esquina superior izquierda sobre el mapa) -->
+      <div class="contract-pill" id="active-contract-pill">
+        <span class="mini-lbl">ENCARGO ACTIVO</span>
+        <strong id="hud-contract-text">Sin encargo · Atraca en Puerto Albor para recoger correo</strong>
+      </div>
+
+      <!-- Aviso flotante de atraque / faro / mensaje -->
+      <div class="dock-prompt hidden" id="dock-prompt">
+        <span id="dock-prompt-text">Pulsa ESPACIO o E para atracar</span>
+        <button class="btn btn-gold" id="btn-dock-action">ATRACAR (E)</button>
+      </div>
+
+      <!-- Toast de sucesos -->
+      <div class="toast hidden" id="toast"></div>
+
+      <!-- Guía breve de teclas -->
+      <div class="controls-strip">
+        <span><b>A / D</b> o <b>← / →</b> Timón</span>
+        <span><b>W / S</b> Izar / Arriar velas</span>
+        <span><b>E / Espacio</b> Atracar o encender faro</span>
+        <span><b>M</b> Carta completa</span>
+        <span><b>B</b> Bitácora</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal de Puerto y Astillero -->
+  <div class="modal-backdrop hidden" id="port-modal">
+    <div class="parchment-modal">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow" id="port-subtitle">PUERTO DEL ARCHIPIÉLAGO</span>
+          <h2 id="port-name">Puerto Albor</h2>
+        </div>
+        <button class="btn" id="btn-close-port">ZARPAR ✕</button>
+      </div>
+      <p class="port-lore" id="port-lore"></p>
+
+      <div id="port-lighthouse-box" class="port-section hidden">
+        <div class="sec-title">🗼 FARO DE LA ISLA</div>
+        <div class="lh-row">
+          <span id="port-lh-status">Faro apagado. Enciéndelo para despejar la niebla de esta región (+30 🪙).</span>
+          <button class="btn btn-gold" id="btn-light-lh">ENCENDER FARO</button>
+        </div>
+      </div>
+
+      <div class="port-section">
+        <div class="sec-title">✉ ENCARGOS MARÍTIMOS DISPONIBLES</div>
+        <div class="contracts-list" id="port-contracts"></div>
+      </div>
+
+      <div id="port-shipyard-box" class="port-section hidden">
+        <div class="sec-title">⚓ ASTILLERO REAL DE PUERTO ALBOR</div>
+        <div class="upgrades-grid" id="port-upgrades"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Carta Náutica Completa + Export PNG -->
+  <div class="modal-backdrop hidden" id="map-modal">
+    <div class="parchment-modal modal-wide">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">PROYECCIÓN DE MERCATOR · ARCHIPIÉLAGO</span>
+          <h2>Carta Náutica Explorada (<span id="map-pct-title">0%</span>)</h2>
+        </div>
+        <div class="modal-head-btns">
+          <button class="btn btn-gold" id="btn-export-map">📷 DESCARGAR CARTA PNG</button>
+          <button class="btn" id="btn-close-map">CERRAR (M)</button>
+        </div>
+      </div>
+      <canvas id="fullmap-canvas" width="840" height="606"></canvas>
+    </div>
+  </div>
+
+  <!-- Modal de Cuaderno de Bitácora (Botellas y Progreso) -->
+  <div class="modal-backdrop hidden" id="logbook-modal">
+    <div class="parchment-modal">
+      <div class="modal-head">
+        <div>
+          <span class="modal-eyebrow">CUADERNO DEL CAPITÁN</span>
+          <h2>Bitácora y Mensajes en Botella</h2>
+        </div>
+        <button class="btn" id="btn-close-logbook">CERRAR (B)</button>
+      </div>
+      <div class="logbook-summary" id="logbook-summary"></div>
+      <div class="bottles-list" id="bottles-list"></div>
+    </div>
+  </div>
+
+  <script src="./world.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

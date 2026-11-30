@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ISÓPOLIS · Constructor de Ciudades Isométricas</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="atelier">
+    <header class="topbar">
+      <div class="brand">
+        <span class="emblem">🏛</span>
+        <div>
+          <h1>ISÓPOLIS</h1>
+          <span class="subtitle">TALLER DE ARQUITECTURA ISOMÉTRICA · PROYECTO #40</span>
+        </div>
+      </div>
+
+      <div class="presets">
+        <span class="label">GENERAR:</span>
+        <button class="btn" data-preset="mediterranean">MEDITERRÁNEO</button>
+        <button class="btn" data-preset="canals">CANALES</button>
+        <button class="btn" data-preset="citadel">CIUDADELA</button>
+        <button class="btn" data-preset="windmills">MOLINOS</button>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btn-audio">🔊 SONIDO: ON</button>
+        <button class="btn btn-terra" id="btn-export">📷 LÁMINA PNG</button>
+        <a class="btn btn-quiet" href="../../index.html">SALÓN</a>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="toolbar">
+        <section class="card">
+          <div class="card-head">HERRAMIENTAS</div>
+          <div class="tool-grid" id="tool-buttons">
+            <button class="btn active" data-tool="build">🧱 Elevar (+1)</button>
+            <button class="btn" data-tool="lower">🪓 Demoler (-1)</button>
+            <button class="btn" data-tool="water">🌊 Canal</button>
+            <button class="btn" data-tool="bridge">🌉 Puente</button>
+            <button class="btn" data-tool="park">🌲 Jardín</button>
+            <button class="btn" data-tool="windmill">🌬 Molino</button>
+            <button class="btn" data-tool="lighthouse" style="grid-column: span 2;">🗼 Faro Costero</button>
+          </div>
+          <p class="tip">
+            <b>Clic izquierdo</b> aplica la herramienta.<br/>
+            <b>Clic derecho</b> rebaja o vacía la casilla.
+          </p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">LUZ SOLAR Y ATMÓSFERA</div>
+          <div class="slider-row">
+            <span>HORA DEL DÍA</span>
+            <span id="time-label">Mediodía</span>
+          </div>
+          <input type="range" id="time-slider" min="0" max="100" value="35" />
+
+          <div class="card-head" style="margin-top: 12px;">PALETA DE TEJADOS</div>
+          <div class="palette-row" id="palette-buttons">
+            <button class="btn active" data-palette="terracotta">Terracota</button>
+            <button class="btn" data-palette="aegean">Egeo</button>
+            <button class="btn" data-palette="slate">Pizarra</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">NOMBRE DE LA CIUDAD</div>
+          <input type="text" id="city-name" value="Cala del Sol" maxlength="28" />
+          <div class="stats" id="city-stats">0 edificios · 0 canales</div>
+          <button class="btn" id="btn-clear" style="width: 100%; margin-top: 8px;">LIMPIAR LÁMINA</button>
+        </section>
+      </aside>
+
+      <section class="stage-wrap">
+        <canvas id="iso-canvas" width="900" height="620"></canvas>
+      </section>
+    </main>
+  </div>
+
+  <script src="./city.js"></script>
+</body>
+</html>

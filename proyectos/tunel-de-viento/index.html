@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TÚNEL DE VIENTO · Laboratorio de Aerodinámica 2D</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="lab">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-dot"></span>
+        <div>
+          <h1>TÚNEL DE VIENTO · NAVIER-STOKES 2D</h1>
+          <span class="sub">LABORATORIO DE AERODINÁMICA Y VÓRTICES EN TIEMPO REAL</span>
+        </div>
+      </div>
+
+      <div class="telemetry">
+        <div class="stat">
+          <span>FLUJO MÁX</span>
+          <strong id="tel-speed">0.00 m/s</strong>
+        </div>
+        <div class="stat">
+          <span>TURBULENCIA</span>
+          <strong id="tel-turb">0.00</strong>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn" id="btn-pause">⏸ PAUSA</button>
+        <button class="btn btn-accent" id="btn-export">📷 CAPTURA PNG</button>
+        <a class="btn btn-quiet" href="../../index.html">SALÓN</a>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <aside class="controls">
+        <section class="panel">
+          <div class="panel-title">PERFILES AERODINÁMICOS</div>
+          <div class="preset-grid" id="preset-buttons">
+            <button class="btn active" data-preset="airfoil">✈ Ala NACA</button>
+            <button class="btn" data-preset="cylinder">● Cilindro</button>
+            <button class="btn" data-preset="venturi">⧖ Venturi</button>
+            <button class="btn" data-preset="double">●● Doble</button>
+            <button class="btn" data-preset="car">🏎 Coche</button>
+            <button class="btn" data-preset="empty">◻ Vacío</button>
+          </div>
+          <div class="slider-block" id="aoa-block">
+            <div class="slider-head">
+              <span>ÁNGULO DE ATAQUE (ALA)</span>
+              <span id="aoa-val">+8°</span>
+            </div>
+            <input type="range" id="aoa-slider" min="-18" max="24" value="8" />
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">MODO DE VISUALIZACIÓN</div>
+          <div class="mode-row" id="view-buttons">
+            <button class="btn active" data-view="smoke">HUMO</button>
+            <button class="btn" data-view="vorticity">VORTICIDAD</button>
+            <button class="btn" data-view="speed">VELOCIDAD</button>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-head">
+              <span>VELOCIDAD DEL VIENTO</span>
+              <span id="wind-val">1.65</span>
+            </div>
+            <input type="range" id="wind-slider" min="60" max="260" value="165" />
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-head">
+              <span>LÍNEAS DE HUMO</span>
+              <span id="bands-val">9</span>
+            </div>
+            <input type="range" id="bands-slider" min="3" max="16" value="9" />
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">PINCEL DE OBSTÁCULOS</div>
+          <div class="slider-block">
+            <div class="slider-head">
+              <span>GROSOR DEL PINCEL</span>
+              <span id="brush-val">3.5</span>
+            </div>
+            <input type="range" id="brush-slider" min="15" max="80" value="35" />
+          </div>
+          <button class="btn" id="btn-clear-obs" style="width: 100%; margin-top: 8px;">LIMPIAR OBSTÁCULOS</button>
+          <p class="help">
+            <b>Clic izquierdo:</b> dibuja obstáculos sólidos.<br/>
+            <b>Clic derecho:</b> borra obstáculos.<br/>
+            Prueba <b>Cilindro + Vorticidad</b> para ver la calle de vórtices de von Kármán.
+          </p>
+        </section>
+      </aside>
+
+      <section class="tunnel-wrap">
+        <div class="tunnel-label">
+          <span>ENTRADA LAMINAR →</span>
+          <span id="view-caption">Modo: Líneas de Humo</span>
+          <span>SALIDA ABIERTA →</span>
+        </div>
+        <canvas id="tunnel-canvas" width="840" height="432"></canvas>
+      </section>
+    </main>
+  </div>
+
+  <script src="./fluid.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

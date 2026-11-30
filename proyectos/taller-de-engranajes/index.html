@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUTOMATA · Taller de Engranajes y Relojería</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="workbench">
+    <header class="topbar">
+      <div class="brand">
+        <span class="gear-emblem">⚙</span>
+        <div>
+          <h1>AUTOMATA · TALLER DE ENGRANAJES</h1>
+          <span class="subtitle">BANCO DE RELOJERÍA MECÁNICA Y CAJA DE MÚSICA</span>
+        </div>
+      </div>
+
+      <div class="mode-switch">
+        <button class="btn active" id="btn-mode-campaign">DESAFÍOS (8)</button>
+        <button class="btn" id="btn-mode-sandbox">TALLER LIBRE</button>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn" id="btn-audio">🔊 SONIDO: ON</button>
+        <button class="btn" id="btn-export">📷 POSTAL PNG</button>
+        <a class="btn btn-subtle" href="../../index.html">SALÓN</a>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Panel izquierdo: herramientas y niveles -->
+      <aside class="sidebar">
+        <section class="panel" id="campaign-panel">
+          <div class="panel-head">
+            <span id="level-title">01 · Puente de Inversión</span>
+            <span class="badge" id="level-progress">0/8</span>
+          </div>
+          <p class="level-desc" id="level-desc"></p>
+          <details class="hint-box">
+            <summary>💡 Ver pista de maestro relojero</summary>
+            <p id="level-hint"></p>
+          </details>
+          <div class="level-nav">
+            <button class="btn" id="btn-prev-level">◄ ANTERIOR</button>
+            <button class="btn btn-gold" id="btn-next-level">SIGUIENTE ►</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><span>PIEZAS DE LATÓN (DIENTES)</span></div>
+          <div class="teeth-grid" id="teeth-buttons">
+            <button class="btn" data-teeth="8">8T<small>Piñón</small></button>
+            <button class="btn" data-teeth="12">12T<small>Chico</small></button>
+            <button class="btn active" data-teeth="16">16T<small>Medio</small></button>
+            <button class="btn" data-teeth="24">24T<small>Corona</small></button>
+            <button class="btn" data-teeth="32">32T<small>Rueda</small></button>
+          </div>
+
+          <div class="panel-head" style="margin-top: 10px;"><span>HERRAMIENTAS</span></div>
+          <div class="tool-row" id="tool-buttons">
+            <button class="btn active" data-tool="place">⚙ COLOCAR</button>
+            <button class="btn" data-tool="chime">🔔 CAMPANA</button>
+            <button class="btn" data-tool="remove">✕ QUITAR</button>
+          </div>
+
+          <div class="panel-head" style="margin-top: 10px;"><span>CAPA LIBRE (SIN IMÁN)</span></div>
+          <div class="tool-row" id="layer-buttons">
+            <button class="btn active" data-layer="0">LATÓN (INF.)</button>
+            <button class="btn" data-layer="1">ACERO (SUP.)</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><span>CONTROL DEL BANCO</span></div>
+          <div class="speed-row">
+            <label for="speed-slider">VELOCIDAD MOTOR</label>
+            <span id="speed-val">1.0x</span>
+          </div>
+          <input type="range" id="speed-slider" min="0" max="250" value="100" />
+          <div class="tool-row" style="margin-top: 8px;">
+            <button class="btn" id="btn-clear">LIMPIAR PIEZAS</button>
+          </div>
+          <p class="micro-help">
+            • Acerca un engranaje al <b>borde</b> de otro para engranar.<br/>
+            • Acércalo al <b>centro</b> de otro para apilar un <b>eje coaxial</b>.<br/>
+            • <b>Clic derecho</b> elimina cualquier engranaje.
+          </p>
+        </section>
+      </aside>
+
+      <!-- Mesa de relojero (Canvas) -->
+      <section class="canvas-stage">
+        <div class="status-strip">
+          <span id="status-msg">Coloca engranajes para conectar el motor con la salida.</span>
+          <span class="jam-badge hidden" id="jam-badge">⚠ ATASCO MECÁNICO</span>
+          <span class="win-badge hidden" id="win-badge">✦ DESAFÍO SUPERADO</span>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="board" width="760" height="520"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./physics.js"></script>
+  <script src="./levels.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

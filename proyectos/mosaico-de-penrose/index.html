@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOSAICO DE PENROSE · Geometría Aperiódica (P3)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="studio">
+    <header class="topbar">
+      <div class="brand">
+        <span class="star-mark">✦</span>
+        <div>
+          <h1>MOSAICO DE PENROSE (P3)</h1>
+          <span class="sub">TESELADO APERIÓDICO · PROPORCIÓN ÁUREA φ = 1.61803…</span>
+        </div>
+      </div>
+
+      <div class="ratio-pill">
+        <span>ROMBOS GRUESOS / FINOS:</span>
+        <strong id="phi-readout">φ ≈ 1.618</strong>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btn-svg">⬇ EXPORTAR SVG</button>
+        <button class="btn btn-gold" id="btn-png">📷 POSTAL PNG</button>
+        <a class="btn btn-quiet" href="../../index.html">SALÓN</a>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <section class="card">
+          <div class="card-title">SUBDIVISIÓN DE ROBINSON</div>
+          <div class="gen-row">
+            <button class="btn" id="btn-gen-down">− MENOS</button>
+            <span class="gen-badge" id="gen-label">GEN 4</span>
+            <button class="btn btn-gold" id="btn-gen-up">+ DIVIDIR</button>
+          </div>
+          <div class="stats" id="tile-stats">0 rombos</div>
+          <label class="toggle-row">
+            <input type="checkbox" id="chk-ammann" checked />
+            <span>Mostrar <b>Arcos de Ammann</b></span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="chk-edges" checked />
+            <span>Mostrar plomo / aristas</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="chk-spin" />
+            <span>Rotación contemplativa</span>
+          </label>
+        </section>
+
+        <section class="card">
+          <div class="card-title">PALETA DE CERÁMICA / VIDRIERA</div>
+          <div class="palette-grid" id="palette-buttons">
+            <button class="btn active" data-pal="lisbon">Azulejo Lisboa</button>
+            <button class="btn" data-pal="cathedral">Vidriera</button>
+            <button class="btn" data-pal="jade">Cobre &amp; Jade</button>
+            <button class="btn" data-pal="ink">Papel y Tinta</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title">PINCEL DE VIDRIERA</div>
+          <div class="swatch-row" id="swatches"></div>
+          <label class="toggle-row" style="margin-top: 8px;">
+            <input type="checkbox" id="chk-sym5" checked />
+            <span>Pintar con <b>Simetría Pentagonal (5×)</b></span>
+          </label>
+          <button class="btn" id="btn-reset-paint" style="width: 100%; margin-top: 8px;">RESTAURAR COLORES</button>
+          <p class="note">
+            Haz clic en cualquier rombo para teñirlo. La proporción entre rombos gruesos (72°) y finos (36°) converge siempre al número áureo <b>φ</b> sin repetirse jamás.
+          </p>
+        </section>
+      </aside>
+
+      <section class="canvas-wrap">
+        <canvas id="penrose-canvas" width="820" height="660"></canvas>
+      </section>
+    </main>
+  </div>
+
+  <script src="./penrose.js"></script>
+</body>
+</html>
